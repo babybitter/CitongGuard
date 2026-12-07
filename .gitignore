@@ -1,0 +1,62 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+!frontend/.env
+!frontend/.env.example
+!frontend/.env.development
+!frontend/.env.production
+*.local
+
+# Dependencies & build artifacts
+node_modules/
+.venv/
+dist/
+dist-ssr/
+.runtime/
+coverage/
+
+# Frontend auto-generated type & import caches
+frontend/.auto-import.json
+frontend/src/types/import/auto-imports.d.ts
+frontend/src/types/import/components.d.ts
+
+# Python caches & quality outputs
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+/.quality-results/
+
+# Private field exports / spreadsheets / signatures
+*.xlsx
+*签名*
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.log
+.cursorrules
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Internal & scratch directories (preserved policy from citong-ai-heritage)
+/analysis/
+/legacy/
+/third_party/
+/test-data/
+/scripts/
+/.github/
+/tmp/
+/docs/reconstruction-plan/
+/docs/deliverables/
+/docs/design/
+/docs/testing/
+/backend/tests/
+/frontend/tests/
+/frontend/src/dev/
+/frontend/component-lab.html
+/packages/contracts/tests/
