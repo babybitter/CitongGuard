@@ -1,0 +1,43 @@
+:root {
+  --ct-brand: var(--theme-color, #176b61);
+  --ct-primary: var(--ct-brand);
+  --ct-accent: #a6503e;
+  --ct-background: var(--default-bg-color, #f3f5f4);
+  --ct-surface: var(--default-box-color, #ffffff);
+  --ct-text: var(--art-gray-900, #24332f);
+  --ct-muted: var(--art-gray-600, #5e6d67);
+  --ct-border: var(--default-border, #dce4e0);
+  --ct-information: #2563eb;
+  --ct-success: #15803d;
+  --ct-pending: #a16207;
+  --ct-error: #b91c1c;
+  --ct-danger: var(--ct-error);
+  --ct-neutral: #64748b;
+  --ct-gold-decoration-only: #b58a45;
+  --ct-brand-accent: var(--ct-accent);
+  --ct-info: var(--ct-information);
+  --ct-font-body: 16px;
+  --ct-font-label: 14px;
+  --ct-font-metadata: 13px;
+  --ct-font-heading: 24px;
+  --ct-radius-control: 8px;
+  --ct-control-radius: 8px;
+  --ct-radius-panel: 12px;
+  --ct-panel-radius: 12px;
+  --ct-sidebar: 232px;
+  --ct-header: 64px;
+  --ct-content-max: 1600px;
+}
+
+.dark {
+  --ct-information: #60a5fa;
+  --ct-success: #4ade80;
+  --ct-pending: #fbbf24;
+  --ct-error: #f87171;
+  --ct-danger: var(--ct-error);
+  --ct-neutral: #94a3b8;
+}
+
+.ct-ui {
+  color: var(--ct-text);
+}

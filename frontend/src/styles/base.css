@@ -1,0 +1,109 @@
+.ct-ui {
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.ct-ui :where(button:not(.el-button):not([class*='art-']), input:not(.el-input__inner), select, textarea) {
+  font: inherit;
+}
+
+.ct-ui :where(button:not(.el-button):not([class*='art-']), input:not(.el-input__inner):not([type='checkbox']):not([type='radio']):not([type='file']), select) {
+  min-height: 40px;
+}
+
+.ct-ui :where(button:not(.el-button):not([class*='art-']), select) {
+  cursor: pointer;
+}
+
+.ct-ui :where(button:not(.el-button):not([class*='art-']):disabled, select:disabled) {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.ct-ui :where(button:not(.el-button):not([class*='art-'])) {
+  border: 1px solid var(--ct-border);
+  padding: 6px 14px;
+  border-radius: 8px;
+  color: var(--ct-text);
+  background: var(--ct-surface);
+  transition: filter 0.15s ease, border-color 0.15s ease;
+}
+
+.ct-ui :where(button:not(.el-button):not([class*='art-']):not(:disabled):hover) {
+  border-color: var(--ct-brand);
+  filter: brightness(0.98);
+}
+
+.ct-ui :where(input:not(.el-input__inner):not([type='checkbox']):not([type='radio']), select, textarea) {
+  border: 1px solid var(--ct-border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: var(--ct-text);
+  background: var(--ct-surface);
+}
+
+.ct-ui :where(a) {
+  color: var(--ct-brand);
+}
+
+.ct-ui :where(h1) {
+  font-size: 24px;
+  line-height: 1.45;
+  font-weight: 600;
+}
+
+.ct-ui :where(:focus-visible) {
+  outline: 2px solid var(--ct-brand);
+  outline-offset: 2px;
+}
+
+.ct-standalone {
+  width: min(640px, calc(100% - 32px));
+  margin: max(8vh, 24px) auto;
+  padding: 32px;
+  background: var(--ct-surface);
+  border: 1px solid var(--ct-border);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+  color: var(--ct-text);
+}
+
+.ct-standalone p {
+  color: var(--ct-muted);
+}
+
+.ct-primary-button,
+.ct-primary-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--ct-brand);
+  border-radius: 8px;
+  color: #ffffff;
+  background: var(--ct-brand);
+  text-decoration: none;
+}
+
+.ct-button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+@media (max-width: 520px) {
+  .ct-standalone {
+    padding: 24px 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
+}
