@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useTableColumns } from '@/hooks/core/useTableColumns'
 import { workspace } from '../../state/workspace.ts'
 import { ApiFailure, failureFeedback, UUID } from '../../services/transport.ts'
 import { assessmentLabels } from '../../services/risk-conclusions.ts'
@@ -34,8 +35,42 @@ const pager = createCursorPager(
 )
 const review = shallowRef<Review | null>(null),
   decision = shallowRef<Awaited<ReturnType<typeof api.decision>>>(null)
-const filter = ref('all'),
-  sourceIndex = ref(0),
+const query = ref<{ state?: Review['state']; kind?: Review['kind'] }>({})
+const applied = ref({ ...query.value })
+const searchItems = [
+  {
+    key: 'state',
+    label: '复核状态',
+    type: 'select',
+    props: {
+      clearable: true,
+      placeholder: '全部状态',
+      options: Object.entries(reviewStateNames).map(([value, label]) => ({ value, label }))
+    }
+  },
+  {
+    key: 'kind',
+    label: '复核类型',
+    type: 'select',
+    props: {
+      clearable: true,
+      placeholder: '全部类型',
+      options: [
+        { value: 'inspection', label: '巡查复核' },
+        { value: 'condition', label: '问题关联变更复核' }
+      ]
+    }
+  }
+]
+const { columns, columnChecks } = useTableColumns(() => [
+  { prop: 'review_id', label: '复核编号', minWidth: 180, showOverflowTooltip: true },
+  { prop: 'kind', label: '复核类型', minWidth: 150, useSlot: true },
+  { prop: 'state', label: '复核状态', minWidth: 126, useSlot: true },
+  { prop: 'professional_scope', label: '专业范围', minWidth: 130, showOverflowTooltip: true },
+  { prop: 'version', label: '版本', width: 72, useSlot: true },
+  { prop: 'operation', label: '操作', width: 100, useSlot: true }
+])
+const sourceIndex = ref(0),
   readable = ref(false),
   pending = ref(false),
   notice = ref(''),
@@ -92,7 +127,8 @@ let active: AbortController | null = null
 const visible = computed(
   () =>
     pager.state.data?.items.filter(
-      (item) => filter.value === 'all' || item.state === filter.value,
+      (item) => (!applied.value.state || item.state === applied.value.state) &&
+        (!applied.value.kind || item.kind === applied.value.kind),
     ) ?? [],
 )
 const sources = computed(() => [
@@ -138,12 +174,14 @@ function failed(failure: unknown) {
   error.value = failure
 }
 async function next() {
-  if (!(await pager.next()) && pager.state.error) failed(pager.state.error)
+  if (await pager.next()) error.value = null
+  else if (pager.state.error) failed(pager.state.error)
 }
 async function read(keep = false) {
   if (!scope.value) return
   const id = route.params.reviewId
   if (typeof id !== 'string') {
+    error.value = null
     pager.reset(project.value)
     await next()
     return
@@ -223,9 +261,9 @@ onBeforeUnmount(() => {
   pager.dispose()
   unregister()
 })
-function sourceChange(event: Event) {
+function sourceChange(index: number) {
   activeCandidate.value = ''
-  sourceIndex.value = Number((event.target as HTMLSelectElement).value)
+  sourceIndex.value = index
   readable.value = false
 }
 function addRisk() {
@@ -381,256 +419,388 @@ async function execute(action: Action, retry = false) {
 }
 </script>
 <template>
-  <section class="ct-ui reviews">
-    <h1>{{ route.meta.title }}</h1>
-    <p v-if="route.params.version">查看这个版本的专家意见和当时引用的证据。</p>
-    <p v-else>选择一条记录，核对现场证据和观察说明。负责专家可签署意见，也可退回并注明需要补拍的内容。</p>
-    <p v-if="!scope">当前项目未开放专家复核入口。</p>
+  <section class="reviews">
+    <ElAlert v-if="!scope" title="当前项目未开放专家复核入口。" type="info" :closable="false" />
     <template v-else-if="!state.revalidating">
-      <p v-if="notice" role="status">{{ notice }}</p>
-      <p v-if="error" role="alert">
+      <ElAlert v-if="notice" :title="notice" type="success" :closable="false" class="mb-3" />
+      <ElAlert v-if="error" type="error" :closable="false" class="mb-3">
         {{ failureFeedback(error).message }}
-        <button type="button" :disabled="pending || uncertain" @click="read(true)">
+        <ElButton link type="primary" :disabled="pending || uncertain" @click="read(true)">
           查看最新记录
-        </button>
-      </p>
+        </ElButton>
+      </ElAlert>
       <template v-if="!route.params.reviewId">
-        <RouterLink v-if="state.capabilities?.role_codes?.includes('PROJECT_MANAGER')"
-          :to="{ name: 'project-inspections', params: { projectId: project }, query: { state: 'submitted' } }">
-          分派复核（选择已提交的巡查）
-        </RouterLink>
-        <label
-          >复核状态<select v-model="filter">
-            <option value="all">全部状态</option>
-            <option v-for="(name, key) in reviewStateNames" :key="key" :value="key">
-              {{ name }}
-            </option>
-          </select></label
-        >
-        <p v-if="pager.state.pending" role="status">正在加载复核列表…</p>
-        <p v-else-if="!visible.length">已加载的记录中没有符合条件的复核。可以更换状态或加载更多记录。</p>
-        <ul>
-          <li v-for="row in visible" :key="row.review_id">
-            <RouterLink :to="link(row.review_id)"
-              >{{ row.kind === 'inspection' ? '巡查复核' : '问题关联变更复核' }} ·
-              {{ row.review_id }}</RouterLink
-            >
-            · {{ reviewStateNames[row.state] }} · v{{ row.version }}
-          </li>
-        </ul>
-        <button
-          v-if="pager.state.data?.next_cursor"
-          type="button"
-          :disabled="pager.state.pending"
-          @click="next"
-        >
-          加载更多复核记录
-        </button>
+        <ArtSearchBar
+          v-model="query"
+          :items="searchItems"
+          :span="8"
+          @search="applied = { ...query }"
+          @reset="applied = {}"
+        />
+        <ElCard class="art-card-xs mt-3">
+          <ArtTableHeader
+            v-model:columns="columnChecks"
+            layout="refresh,size,columns,settings"
+            :loading="pager.state.pending"
+            @refresh="read()"
+          >
+            <template #left>
+              <div class="flex flex-wrap items-center gap-3">
+                <h1 class="text-lg font-semibold">专家复核</h1>
+                <ElButton
+                  v-if="state.capabilities?.role_codes?.includes('PROJECT_MANAGER')"
+                  type="primary"
+                  @click="
+                    router.push({
+                      name: 'project-inspections',
+                      params: { projectId: project },
+                      query: { state: 'submitted' }
+                    })
+                  "
+                >
+                  分派复核
+                </ElButton>
+                <ElButton class="sm:!hidden" :loading="pager.state.pending" @click="read()">
+                  刷新
+                </ElButton>
+              </div>
+            </template>
+          </ArtTableHeader>
+          <ArtTable
+            v-if="!error || pager.state.data?.items.length"
+            :data="visible"
+            :columns="columns"
+            :loading="pager.state.pending"
+            row-key="review_id"
+            height="auto"
+            empty-height="240px"
+            :empty-text="
+              applied.state || applied.kind
+                ? '已加载的记录中没有符合筛选条件的复核'
+                : '暂无可查看的复核记录'
+            "
+          >
+            <template #kind="{ row }">
+              {{ row.kind === 'inspection' ? '巡查复核' : '问题关联变更复核' }}
+            </template>
+            <template #state="{ row }: { row: Review }">
+              <ElTag
+                :type="
+                  row.state === 'disputed' || row.state === 'needs_evidence'
+                    ? 'warning'
+                    : row.state === 'assigned'
+                      ? 'info'
+                      : row.state === 'in_review'
+                        ? 'primary'
+                        : 'success'
+                "
+              >
+                {{ reviewStateNames[row.state] }}
+              </ElTag>
+            </template>
+            <template #version="{ row }">v{{ row.version }}</template>
+            <template #operation="{ row }">
+              <RouterLink class="text-theme" :to="link(row.review_id)">查看复核</RouterLink>
+            </template>
+          </ArtTable>
+          <div
+            v-if="pager.state.data?.next_cursor"
+            class="py-3 flex items-center justify-center gap-3"
+          >
+            <span class="text-sm text-g-600">已加载 {{ pager.state.data.items.length }} 条</span>
+            <ElButton :loading="pager.state.pending" @click="next">加载更多复核记录</ElButton>
+          </div>
+        </ElCard>
       </template>
       <template v-else>
-        <RouterLink :to="link()">返回复核列表</RouterLink>
+        <RouterLink class="text-theme" :to="link()">返回复核列表</RouterLink>
         <p v-if="pending" role="status">正在核对复核记录…</p>
         <template v-if="review">
-          <header>
-            <h2>
-              {{ review.kind === 'inspection' ? '巡查' : '问题关联变更' }}复核 ·
-              {{ reviewStateNames[review.state] }}
-            </h2>
-            <p>
-              {{ review.review_id }} · {{ historical ? '历史版本' : '当前版本' }} v{{
-                review.version
-              }}
-            </p>
-            <p>
-              责任专家 {{ review.expert_account_id }} · {{ review.professional_scope }} ·
-              {{ review.reason }}
-            </p>
+          <ElCard class="art-card-xs my-3">
+            <div class="mb-3 flex flex-wrap items-center gap-3">
+              <h1 class="text-xl font-semibold">
+                {{ review.kind === 'inspection' ? '巡查复核' : '问题关联变更复核' }}
+              </h1>
+              <ElTag>{{ reviewStateNames[review.state] }}</ElTag>
+              <ElTag type="info">
+                {{ historical ? '历史版本' : '当前版本' }} v{{ review.version }}
+              </ElTag>
+            </div>
+            <dl class="review-summary">
+              <div>
+                <dt>复核编号</dt>
+                <dd>{{ review.review_id }}</dd>
+              </div>
+              <div>
+                <dt>责任专家</dt>
+                <dd>{{ review.expert_account_id }}</dd>
+              </div>
+              <div>
+                <dt>专业范围</dt>
+                <dd>{{ review.professional_scope }}</dd>
+              </div>
+              <div>
+                <dt>办理事由</dt>
+                <dd>{{ review.reason }}</dd>
+              </div>
+            </dl>
             <RouterLink
+              class="text-theme mr-4"
               v-if="BigInt(review.version) > 1n"
               :to="link(review.review_id, String(BigInt(review.version) - 1n))"
-              >查看上一版本</RouterLink
             >
-            <RouterLink v-if="historical" :to="link(review.review_id)">查看当前版本</RouterLink>
+              查看上一版本
+            </RouterLink>
+            <RouterLink class="text-theme mr-4" v-if="historical" :to="link(review.review_id)">
+              查看当前版本
+            </RouterLink>
             <RouterLink
+              class="text-theme mr-4"
               v-if="review.predecessor_review_id && review.predecessor_version"
               :to="link(review.predecessor_review_id, review.predecessor_version)"
-              >查看争议前的复核和决定</RouterLink
             >
-          </header>
-          <section v-if="decision">
-            <h3>已保存的专业意见 · {{ reviewStateNames[decision.outcome] }}</h3>
-            <p>{{ decision.opinion }}</p>
-            <p>理由：{{ decision.reason }}</p>
-            <p>签认版本 v{{ decision.version }} · {{ decision.created_at }}</p>
-            <ul>
-              <li v-for="m in decision.missing" :key="m.point_id">
-                {{ m.point_id }} · {{ m.requirement }}
-              </li>
-            </ul>
-          </section>
-          <label
-            >证据来源<select :value="sourceIndex" @change="sourceChange">
-              <option
-                v-for="(s, i) in sources"
-                :key="s.observation_id + ':' + s.observation_version"
-                :value="i"
-              >
-                {{ s.observation_id }} · v{{ s.observation_version }} · 点位 {{ s.point_id }}
-              </option>
-            </select></label
-          >
-          <ReviewSourcePane
-            v-if="source && state.csrf"
-            :key="
-              [
-                scope,
-                review.review_id,
-                review.version,
-                source.observation_id,
-                source.observation_version,
-              ].join(':')
-            "
-            :project="project"
-            :review="review"
-            :source="source"
-            :csrf="state.csrf"
-            :writable="editable && own && review.state === 'in_review'"
-            :current="!historical"
-            @adopt-visual="appendVisualReference"
-            @denied="deny"
-            @readable="readable = $event"
-            @candidate="activeCandidate = $event"
-          />
-          <section v-if="!historical" class="decision">
-            <h3>复核操作</h3>
-            <p v-if="oldVersion">
-              本次输入基于 v{{ oldVersion }}，当前为 v{{ review.version }}。<button
-                type="button"
-                :disabled="pending"
-                @click="acknowledgeVersion"
-              >
-                核对后保留输入
-              </button>
-            </p>
-            <button
-              v-if="uncertain"
-              type="button"
-              :disabled="pending"
-              @click="commandRetry && execute(commandRetry.action, true)"
-            >
-              核对上次提交
-            </button>
-            <fieldset :disabled="!editable || !!oldVersion">
-              <label>操作理由<textarea v-model="form.reason" maxlength="2000" /></label>
-              <button
-                v-if="own && review.state === 'assigned'"
-                type="button"
-                @click="execute('accept')"
-              >
-                受理这项复核
-              </button>
-              <template v-if="own && review.state === 'in_review'">
-                <label
-                  >专业意见或纠正后的描述<textarea v-model="form.opinion" maxlength="2000" />
-                </label>
-                <label
-                  >决定<select v-model="form.outcome">
-                    <option value="confirmed">采纳</option>
-                    <option v-if="review.kind === 'inspection'" value="corrected">纠正描述</option>
-                    <option value="false_positive">驳回为误报</option>
-                  </select></label
+              查看争议前的复核和决定
+            </RouterLink>
+          </ElCard>
+          <div class="review-workspace" :class="{ 'evidence-only': historical && !decision }">
+            <ElCard class="art-card-xs evidence-card">
+              <template #header><h2 class="font-semibold">现场证据</h2></template>
+              <ElSelect aria-label="证据来源" :model-value="sourceIndex" @change="sourceChange">
+                <ElOption
+                  v-for="(item, index) in sources"
+                  :key="item.observation_id + ':' + item.observation_version"
+                  :value="index"
+                  :label="
+                    item.observation_id +
+                    ' · v' +
+                    item.observation_version +
+                    ' · 点位 ' +
+                    item.point_id
+                  "
+                />
+              </ElSelect>
+              <ReviewSourcePane
+                class="ct-ui mt-3"
+                v-if="source && state.csrf"
+                :key="
+                  [
+                    scope,
+                    review.review_id,
+                    review.version,
+                    source.observation_id,
+                    source.observation_version
+                  ].join(':')
+                "
+                :project="project"
+                :review="review"
+                :source="source"
+                :csrf="state.csrf"
+                :writable="editable && own && review.state === 'in_review'"
+                :current="!historical"
+                @adopt-visual="appendVisualReference"
+                @denied="deny"
+                @readable="readable = $event"
+                @candidate="activeCandidate = $event"
+              />
+            </ElCard>
+            <div v-if="decision || !historical" class="min-w-0 space-y-3">
+              <ElCard v-if="decision" class="art-card-xs">
+                <h3 class="mb-3 font-semibold">
+                  已保存的专业意见 · {{ reviewStateNames[decision.outcome] }}
+                </h3>
+                <p>{{ decision.opinion }}</p>
+                <p>理由：{{ decision.reason }}</p>
+                <p>签认版本 v{{ decision.version }} · {{ decision.created_at }}</p>
+                <ul>
+                  <li v-for="m in decision.missing" :key="m.point_id">
+                    {{ m.point_id }} · {{ m.requirement }}
+                  </li>
+                </ul>
+              </ElCard>
+              <ElCard v-if="!historical" class="art-card-xs decision">
+                <template #header><h2 class="font-semibold">复核操作</h2></template>
+                <p v-if="oldVersion">
+                  本次输入基于 v{{ oldVersion }}，当前为 v{{ review.version }}。
+                  <ElButton native-type="button" :disabled="pending" @click="acknowledgeVersion">
+                    核对后保留输入
+                  </ElButton>
+                </p>
+                <ElButton
+                  v-if="uncertain"
+                  native-type="button"
+                  :disabled="pending"
+                  @click="commandRetry && execute(commandRetry.action, true)"
                 >
-                <fieldset v-if="review.kind === 'inspection' && source">
-                  <legend>核对点位是否已按计划巡查</legend>
-                  <button
-                    type="button"
-                    v-if="!coverage[source.point_id]"
-                    :disabled="!readable"
-                    @click="coverage[source.point_id] = { coverage: 'covered', basis: '' }"
+                  核对上次提交
+                </ElButton>
+                <ElForm label-position="top" :disabled="!editable || !!oldVersion" @submit.prevent>
+                  <ElFormItem label="操作理由">
+                    <ElInput type="textarea" :rows="3" v-model="form.reason" maxlength="2000" />
+                  </ElFormItem>
+                  <ElButton
+                    v-if="own && review.state === 'assigned'"
+                    native-type="button"
+                    type="primary"
+                    @click="execute('accept')"
                   >
-                    记录点位覆盖
-                  </button>
-                  <template v-else
-                    ><label
-                      >覆盖情况<select v-model="coverage[source.point_id]!.coverage">
-                        <option value="covered">要求范围已完成</option>
-                        <option value="limited">部分范围无法检查</option>
-                      </select></label
-                    >
-                    <label
-                      >核对依据<textarea
-                        v-model="coverage[source.point_id]!.basis"
-                        maxlength="2000"
-                      />
-                    </label>
-                    <button type="button" @click="delete coverage[source.point_id]">
-                      取消本项核对
-                    </button>
-                  </template>
-                </fieldset>
-                <button v-if="!risk" type="button" :disabled="!readable" @click="addRisk">
-                  为当前观察添加人工风险意见
-                </button>
-                <section v-else aria-label="人工风险意见">
-                  <p>
-                    观察 {{ risk.observation_id }} · v{{ risk.observation_version }}
-                    <span v-if="risk.candidate_id">· 疑点编号 {{ risk.candidate_id }}</span>
-                  </p>
-                  <label
-                    >人工判断<select v-model="risk.assessment">
-                      <option value="undetermined">{{ assessmentLabels.undetermined }}</option>
-                      <option value="needs_retest">{{ assessmentLabels.needs_retest }}</option>
-                      <option value="confirmed_issue">{{ assessmentLabels.confirmed_issue }}</option>
-                      <option value="false_positive">{{ assessmentLabels.false_positive }}</option>
-                    </select></label
-                  >
-                  <label
-                    >人工风险意见<textarea v-model="risk.risk_opinion" maxlength="2000" /></label
-                  ><label>专业依据<textarea v-model="risk.basis" maxlength="2000" /></label>
-                  <label
-                    >人工变化描述（可选）<textarea
-                      v-model="risk.change_description"
-                      maxlength="2000"
-                    /></label
-                  ><button type="button" @click="risk = null">移除此条未签风险意见</button>
-                </section>
-                <button type="button" :disabled="!readable" @click="execute('decisions')">
-                  签认并保存意见
-                </button>
-                <template v-if="review.kind === 'inspection'">
-                  <label
-                    >补拍点位<select v-model="form.point">
-                      <option value="">选择点位</option>
-                      <option
-                        v-for="p in [...new Set(sources.map((s) => s.point_id))]"
-                        :key="p"
-                        :value="p"
+                    受理这项复核
+                  </ElButton>
+                  <template v-if="own && review.state === 'in_review'">
+                    <ElFormItem label="专业意见或纠正后的描述">
+                      <ElInput type="textarea" :rows="3" v-model="form.opinion" maxlength="2000" />
+                    </ElFormItem>
+                    <ElFormItem label="决定">
+                      <ElSelect v-model="form.outcome">
+                        <ElOption value="confirmed" label="采纳" />
+                        <ElOption
+                          v-if="review.kind === 'inspection'"
+                          value="corrected"
+                          label="纠正描述"
+                        />
+                        <ElOption value="false_positive" label="驳回为误报" />
+                      </ElSelect>
+                    </ElFormItem>
+                    <fieldset v-if="review.kind === 'inspection' && source">
+                      <legend>核对点位是否已按计划巡查</legend>
+                      <ElButton
+                        native-type="button"
+                        v-if="!coverage[source.point_id]"
+                        :disabled="!readable"
+                        @click="coverage[source.point_id] = { coverage: 'covered', basis: '' }"
                       >
-                        {{ p }}
-                      </option>
-                    </select></label
+                        记录点位覆盖
+                      </ElButton>
+                      <template v-else>
+                        <ElFormItem label="覆盖情况">
+                          <ElSelect v-model="coverage[source.point_id]!.coverage">
+                            <ElOption value="covered" label="要求范围已完成" />
+                            <ElOption value="limited" label="部分范围无法检查" />
+                          </ElSelect>
+                        </ElFormItem>
+                        <ElFormItem label="核对依据">
+                          <ElInput
+                            type="textarea"
+                            :rows="3"
+                            v-model="coverage[source.point_id]!.basis"
+                            maxlength="2000"
+                          />
+                        </ElFormItem>
+                        <ElButton native-type="button" @click="delete coverage[source.point_id]">
+                          取消本项核对
+                        </ElButton>
+                      </template>
+                    </fieldset>
+                    <ElButton
+                      v-if="!risk"
+                      native-type="button"
+                      :disabled="!readable"
+                      @click="addRisk"
+                    >
+                      为当前观察添加人工风险意见
+                    </ElButton>
+                    <section v-else aria-label="人工风险意见">
+                      <p>
+                        观察 {{ risk.observation_id }} · v{{ risk.observation_version }}
+                        <span v-if="risk.candidate_id">· 疑点编号 {{ risk.candidate_id }}</span>
+                      </p>
+                      <ElFormItem label="人工判断">
+                        <ElSelect v-model="risk.assessment">
+                          <ElOption value="undetermined" :label="assessmentLabels.undetermined" />
+                          <ElOption value="needs_retest" :label="assessmentLabels.needs_retest" />
+                          <ElOption
+                            value="confirmed_issue"
+                            :label="assessmentLabels.confirmed_issue"
+                          />
+                          <ElOption
+                            value="false_positive"
+                            :label="assessmentLabels.false_positive"
+                          />
+                        </ElSelect>
+                      </ElFormItem>
+                      <ElFormItem label="人工风险意见">
+                        <ElInput
+                          type="textarea"
+                          :rows="3"
+                          v-model="risk.risk_opinion"
+                          maxlength="2000"
+                        />
+                      </ElFormItem>
+                      <ElFormItem label="专业依据">
+                        <ElInput type="textarea" :rows="3" v-model="risk.basis" maxlength="2000" />
+                      </ElFormItem>
+                      <ElFormItem label="人工变化描述（可选）">
+                        <ElInput
+                          type="textarea"
+                          :rows="3"
+                          v-model="risk.change_description"
+                          maxlength="2000"
+                        />
+                      </ElFormItem>
+                      <ElButton native-type="button" @click="risk = null">
+                        移除此条未签风险意见
+                      </ElButton>
+                    </section>
+                    <ElButton
+                      native-type="button"
+                      :disabled="!readable"
+                      type="primary"
+                      @click="execute('decisions')"
+                    >
+                      签认并保存意见
+                    </ElButton>
+                    <template v-if="review.kind === 'inspection'">
+                      <ElFormItem label="补拍点位">
+                        <ElSelect v-model="form.point">
+                          <ElOption value="" label="选择点位" />
+                          <ElOption
+                            v-for="p in [...new Set(sources.map((s) => s.point_id))]"
+                            :key="p"
+                            :value="p"
+                            :label="p"
+                          />
+                        </ElSelect>
+                      </ElFormItem>
+                      <ElFormItem label="具体补证要求">
+                        <ElInput v-model="form.requirement" maxlength="400" />
+                      </ElFormItem>
+                      <ElButton
+                        native-type="button"
+                        :disabled="!readable"
+                        @click="execute('request-evidence')"
+                      >
+                        退回补证
+                      </ElButton>
+                    </template>
+                  </template>
+                  <ElButton
+                    v-if="['confirmed', 'corrected', 'false_positive'].includes(review.state)"
+                    native-type="button"
+                    @click="execute('disputes')"
                   >
-                  <label>具体补证要求<input v-model="form.requirement" maxlength="400" /></label>
-                  <button type="button" :disabled="!readable" @click="execute('request-evidence')">
-                    退回补证
-                  </button>
-                </template>
-              </template>
-              <button
-                v-if="['confirmed', 'corrected', 'false_positive'].includes(review.state)"
-                type="button"
-                @click="execute('disputes')"
-              >
-                登记异议
-              </button>
-              <template v-if="manager && review.state === 'disputed'">
-                <label>第二位专家的账号编号<input v-model="form.expert" /></label
-                ><label>专业范围<input v-model="form.professionalScope" maxlength="128" /></label>
-                <label>任命截止时间<input v-model="form.until" type="datetime-local" /></label>
-                <button type="button" @click="execute('second-opinion')">请第二位专家复核</button>
-              </template>
-            </fieldset>
-          </section>
+                    登记异议
+                  </ElButton>
+                  <template v-if="manager && review.state === 'disputed'">
+                    <ElFormItem label="第二位专家的账号编号">
+                      <ElInput v-model="form.expert" />
+                    </ElFormItem>
+                    <ElFormItem label="专业范围">
+                      <ElInput v-model="form.professionalScope" maxlength="128" />
+                    </ElFormItem>
+                    <ElFormItem label="任命截止时间">
+                      <ElInput v-model="form.until" type="datetime-local" />
+                    </ElFormItem>
+                    <ElButton
+                      native-type="button"
+                      type="primary"
+                      @click="execute('second-opinion')"
+                    >
+                      请第二位专家复核
+                    </ElButton>
+                  </template>
+                </ElForm>
+              </ElCard>
+            </div>
+          </div>
         </template>
       </template>
     </template>
@@ -638,53 +808,63 @@ async function execute(action: Action, retry = false) {
 </template>
 <style scoped>
 .reviews {
-  max-width: 1120px;
-  margin: auto;
   min-width: 0;
   overflow-wrap: anywhere;
 }
-header,
-.decision,
-.reviews > section {
-  margin-block: 1rem;
-  padding: clamp(12px, 2vw, 22px);
-  background: var(--ct-surface);
-  border: 1px solid var(--ct-border);
-  border-radius: 10px;
-}
-header a {
-  margin-right: 1rem;
-}
-label {
+.review-summary {
   display: grid;
-  gap: 0.35rem;
-  margin-block: 0.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
 }
-input,
-select,
-textarea {
-  max-width: 100%;
+.review-summary dt {
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+}
+.review-summary dd {
+  margin: 3px 0 6px;
+}
+.review-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
+  gap: 16px;
+  align-items: start;
+}
+.review-workspace.evidence-only {
+  grid-template-columns: minmax(0, 1fr);
+}
+.evidence-card {
   min-width: 0;
-  padding: 0.5rem;
-  font: inherit;
-  box-sizing: border-box;
+  container-type: inline-size;
 }
-fieldset {
-  display: grid;
-  gap: 0.55rem;
-  border: none;
-  margin: 0;
+@container (max-width: 700px) {
+  .evidence-card :deep(.evidence-grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.decision :deep(.el-form-item) {
+  margin-bottom: 14px;
+}
+.decision :deep(.el-form-item__label) {
+  line-height: 1.5;
+}
+.decision .el-form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.decision fieldset {
+  min-width: 0;
+  border: 0;
   padding: 0;
-  min-width: 0;
 }
-button {
-  justify-self: start;
-  padding: 0.5rem 0.7rem;
+.decision .el-button {
+  align-self: flex-start;
+  margin-left: 0;
 }
-ul {
-  padding-left: 1.25rem;
-}
-li {
-  margin-block: 0.45rem;
+@media (max-width: 1050px) {
+  .review-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>

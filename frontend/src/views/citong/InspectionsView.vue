@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ClipboardList, ArrowLeft, Camera, MapPin } from '@lucide/vue'
+import { Camera, MapPin } from '@lucide/vue'
+import { useTableColumns } from '@/hooks/core/useTableColumns'
 import { workspace } from '../../state/workspace.ts'
 import { inspectionApi, inspectionStates } from '../../services/inspections.ts'
 import type { Inspection, InspectionPlan } from '../../services/inspections.ts'
@@ -15,7 +16,7 @@ import {
   captureDraftKey,
   captureScopeKey,
   emptyCaptureForm,
-  DRAFT_TTL_MS,
+  DRAFT_TTL_MS
 } from '../../domain/capture-draft.ts'
 import type { CaptureScope, DraftPhoto } from '../../domain/capture-draft.ts'
 import {
@@ -25,14 +26,13 @@ import {
   validatePhoto,
   MAX_PHOTOS,
   MAX_SELECTION_BYTES,
-  canCorrectUpload,
+  canCorrectUpload
 } from '../../domain/capture-upload.ts'
 import type { UploadInput } from '../../services/uploads.ts'
 import { readIngestion, ingestionHintLabels } from '../../services/image-ingestion.ts'
 import CapabilityState from '../../components/citong/shared/CapabilityState.vue'
 import CapturePanel from '../../components/citong/shared/CapturePanel.vue'
 import FormField from '../../components/citong/shared/FormField.vue'
-import StatusTag from '../../components/citong/shared/StatusTag.vue'
 import InspectionAssignment from '../../components/citong/inspections/InspectionAssignment.vue'
 import { canReadIssues } from '../../domain/project-menus'
 import ManualInspectionWorkbench from '../../components/citong/inspections/ManualInspectionWorkbench.vue'
@@ -53,39 +53,52 @@ const scope = computed<CaptureScope | null>(() => {
         accountId: state.account.id,
         actorId: state.account.actor_subject_id,
         projectId: state.capabilities.project.id,
-        authorizationVersion: state.capabilities.authorization_version,
+        authorizationVersion: state.capabilities.authorization_version
       }
     : null
 })
 const scopeKey = computed(() => (scope.value ? captureScopeKey(scope.value) : ''))
 const pager = createCursorPager(
   (project, cursor, signal) => inspectionApi.list(project, cursor, signal),
-  (row) => row.id,
+  (row) => row.id
 )
 const detail = createLatestResource<{
   inspection: Inspection
   plan: InspectionPlan
   points: Asset[]
 }>()
-const isManager = computed(() => workspace.state.capabilities?.role_codes?.includes('PROJECT_MANAGER'))
-const assigneeFilter = ref(workspace.state.capabilities?.role_codes?.includes('INSPECTOR') && route.query.state !== 'submitted' ? 'mine' : 'all')
-const stateFilter = ref(route.query.state === 'submitted' ? 'submitted' : 'all')
-watch(() => route.query.state, value => {
-  stateFilter.value = value === 'submitted' ? 'submitted' : 'all'
-  if (value === 'submitted') assigneeFilter.value = 'all'
-})
+const isManager = computed(() =>
+  workspace.state.capabilities?.role_codes?.includes('PROJECT_MANAGER')
+)
+function defaultFilters() {
+  return {
+    assignee:
+      workspace.state.capabilities?.role_codes?.includes('INSPECTOR') &&
+      route.query.state !== 'submitted'
+        ? 'mine'
+        : 'all',
+    state: route.query.state === 'submitted' ? 'submitted' : 'all'
+  }
+}
+const filters = ref(defaultFilters())
+const applied = ref({ ...filters.value })
+function resetFilters() {
+  filters.value = defaultFilters()
+  applied.value = { ...filters.value }
+}
+watch([scopeKey, () => route.query.state], resetFilters)
 const assignment = ref<InstanceType<typeof InspectionAssignment> | null>(null)
 const visible = computed(
   () =>
     pager.state.data?.items.filter(
       (row) =>
-        (assigneeFilter.value === 'all' || row.assignee_account_id === scope.value?.accountId) &&
-        (stateFilter.value === 'all' || row.state === stateFilter.value),
-    ) ?? [],
+        (applied.value.assignee === 'all' || row.assignee_account_id === scope.value?.accountId) &&
+        (applied.value.state === 'all' || row.state === applied.value.state)
+    ) ?? []
 )
 const selectedPointId = ref('')
 const point = computed(
-  () => detail.state.data?.points.find((item) => item.asset_id === selectedPointId.value) ?? null,
+  () => detail.state.data?.points.find((item) => item.asset_id === selectedPointId.value) ?? null
 )
 const execution = computed(() => detail.state.data?.inspection ?? null)
 const workbench = ref<InstanceType<typeof ManualInspectionWorkbench> | null>(null)
@@ -101,7 +114,7 @@ const canCapture = computed(
     !workspace.state.revalidating &&
     ['draft', 'needs_supplement'].includes(execution.value.state) &&
     execution.value.assignee_account_id === scope.value.accountId &&
-    execution.value.assignee_actor_id === scope.value.actorId,
+    execution.value.assignee_actor_id === scope.value.actorId
 )
 const form = reactive(emptyCaptureForm())
 const photos = shallowRef<DraftPhoto[]>([])
@@ -123,7 +136,7 @@ function pendingSelection(choices: Record<string, SavedObservation | undefined>)
       current.id,
       current.version,
       target.asset_id,
-      target.asset_version,
+      target.asset_version
     )
     const selected =
       target.asset_id === point.value?.asset_id
@@ -134,7 +147,7 @@ function pendingSelection(choices: Record<string, SavedObservation | undefined>)
       return (
         !result ||
         !choices[target.asset_id]?.files.some(
-          (file) => file.file_id === result.file_id && file.capture_id === result.capture_id,
+          (file) => file.file_id === result.file_id && file.capture_id === result.capture_id
         )
       )
     })
@@ -149,8 +162,8 @@ async function afterSubmission() {
           execution.value.id,
           execution.value.version,
           target.asset_id,
-          target.asset_version,
-        ),
+          target.asset_version
+        )
       )
   }
   clearForm()
@@ -166,7 +179,7 @@ const metadataLocked = computed(() => photos.value.some((photo) => photo.attempt
 const captureFields = [
   { key: 'privacyReference', label: '隐私处理记录编号' },
   { key: 'authorizationReference', label: '采集与使用许可记录编号' },
-  { key: 'retentionReference', label: '保存期限依据编号' },
+  { key: 'retentionReference', label: '保存期限依据编号' }
 ] as const
 let uploadRequest: AbortController | null = null
 let expiryTimer: ReturnType<typeof setInterval> | undefined
@@ -177,15 +190,15 @@ const fingerprint = () =>
     photos: photos.value.map((photo) => [
       photo.id,
       photo.attempt?.phase,
-      photo.attempt?.result?.capture_id ?? null,
-    ]),
+      photo.attempt?.result?.capture_id ?? null
+    ])
   })
 const hasContent = computed(
   () =>
     photos.value.length > 0 ||
     Object.entries(form).some(
-      ([key, value]) => value !== emptyCaptureForm()[key as keyof typeof form],
-    ),
+      ([key, value]) => value !== emptyCaptureForm()[key as keyof typeof form]
+    )
 )
 const savedFingerprint = ref(fingerprint())
 const dirty = computed(() => fingerprint() !== savedFingerprint.value)
@@ -196,13 +209,13 @@ const key = computed(() =>
         execution.value.id,
         execution.value.version,
         point.value.asset_id,
-        point.value.version,
+        point.value.version
       )
-    : '',
+    : ''
 )
 const loadState = computed(() => (isDetail.value ? detail.state : pager.state))
 const loadFeedback = computed(() =>
-  loadState.value.error ? failureFeedback(loadState.value.error) : null,
+  loadState.value.error ? failureFeedback(loadState.value.error) : null
 )
 const feedback = computed(() => (error.value ? failureFeedback(error.value) : null))
 const captureItems = computed(() =>
@@ -221,15 +234,51 @@ const captureItems = computed(() =>
     retryable: !!photo.attempt && !photo.attempt.result,
     message: photo.attempt?.error
       ? failureFeedback(photo.attempt.error).message
-      : photo.attempt?.message,
-  })),
+      : photo.attempt?.message
+  }))
 )
 const stateLabels: Record<Inspection['state'], string> = {
   draft: '待采集',
   submitted: '已提交',
   awaiting_review: '待复核',
   needs_supplement: '待补充',
-  cancelled: '已取消',
+  cancelled: '已取消'
+}
+const searchItems = [
+  {
+    key: 'assignee',
+    label: '负责人',
+    type: 'select',
+    props: {
+      options: [
+        { label: '全部可见任务', value: 'all' },
+        { label: '分派给我', value: 'mine' }
+      ]
+    }
+  },
+  {
+    key: 'state',
+    label: '任务状态',
+    type: 'select',
+    props: {
+      options: [
+        { label: '全部状态', value: 'all' },
+        ...inspectionStates.map((value) => ({ value, label: stateLabels[value] }))
+      ]
+    }
+  }
+]
+const { columns, columnChecks } = useTableColumns(() => [
+  { prop: 'id', label: '巡查任务', minWidth: 155, useSlot: true },
+  { prop: 'assignee_account_id', label: '负责人', minWidth: 110, useSlot: true },
+  { prop: 'state', label: '任务状态', minWidth: 100, useSlot: true },
+  { prop: 'points', label: '观察点', width: 90, useSlot: true },
+  { prop: 'due_at', label: '截止时间', minWidth: 185, useSlot: true }
+])
+function refreshTasks() {
+  if (!scope.value || pager.state.pending) return
+  pager.reset(scope.value.projectId)
+  void read()
 }
 function time(value: string) {
   return new Date(value).toLocaleString('zh-CN', { hour12: false })
@@ -261,7 +310,7 @@ function restore() {
     savedUntil.value = saved.expiresAt
     openedAt.value = saved.expiresAt - DRAFT_TTL_MS
     previews.value = Object.fromEntries(
-      saved.photos.map((photo) => [photo.id, URL.createObjectURL(photo.file)]),
+      saved.photos.map((photo) => [photo.id, URL.createObjectURL(photo.file)])
     )
     savedFingerprint.value = fingerprint()
     notice.value = '已恢复当前标签页暂存的草稿。'
@@ -280,7 +329,7 @@ function restricted(failure: unknown) {
     workspace.invalidateSession('登录已过期，当前采集照片与草稿已清除，请重新登录。')
     void router.replace({
       name: 'login',
-      query: { returnToKey: 'inspections', projectId: String(route.params.projectId) },
+      query: { returnToKey: 'inspections', projectId: String(route.params.projectId) }
     })
   }
 }
@@ -301,15 +350,15 @@ async function read() {
     const inspection = await inspectionApi.detail(
       current.projectId,
       String(route.params.inspectionId),
-      signal,
+      signal
     )
     const [plan, points] = await Promise.all([
       inspectionApi.plan(current.projectId, inspection.plan_id, inspection.plan_version, signal),
       Promise.all(
         inspection.points.map((item) =>
-          assetApi.detail(current.projectId, item.asset_id, item.asset_version, signal),
-        ),
-      ),
+          assetApi.detail(current.projectId, item.asset_id, item.asset_version, signal)
+        )
+      )
     ])
     if (
       JSON.stringify(inspection.points) !== JSON.stringify(plan.points) ||
@@ -341,7 +390,7 @@ watch(
       void read()
     }
   },
-  { immediate: true, flush: 'sync' },
+  { immediate: true, flush: 'sync' }
 )
 function guard() {
   if (!scope.value) return true
@@ -354,21 +403,26 @@ function guard() {
   return (
     !dirty.value ||
     window.confirm(
-      '当前改动尚未暂存。离开将舍弃这些改动；已暂存草稿仅保留在当前标签页。确定离开吗？',
+      '当前改动尚未暂存。离开将舍弃这些改动；已暂存草稿仅保留在当前标签页。确定离开吗？'
     )
   )
 }
 const unregister = registerNavigationGuard(
   guard,
-  () => !!assignment.value?.hasChanges || dirty.value || busy.value || !!workbench.value?.dirty || !!workbench.value?.busy,
+  () =>
+    !!assignment.value?.hasChanges ||
+    dirty.value ||
+    busy.value ||
+    !!workbench.value?.dirty ||
+    !!workbench.value?.busy
 )
 async function openTask(inspectionId?: string) {
   await router.push({
     name: inspectionId ? 'inspection-detail' : 'project-inspections',
     params: {
       projectId: String(route.params.projectId),
-      ...(inspectionId ? { inspectionId } : {}),
-    },
+      ...(inspectionId ? { inspectionId } : {})
+    }
   })
 }
 function switchPoint(event: Event) {
@@ -418,7 +472,7 @@ function removePhoto(photo: DraftPhoto) {
     photo.attempt &&
     !photo.attempt.result &&
     !window.confirm(
-      '照片可能已上传。移除只会清除本页选择。若需确认上传结果，请先核对。仍要移除吗？',
+      '照片可能已上传。移除只会清除本页选择。若需确认上传结果，请先核对。仍要移除吗？'
     )
   )
     return
@@ -441,7 +495,7 @@ function validate() {
     ['material', '材质说明', 200],
     ['observation', '观察说明', 2000],
     ['limitations', '观察或采集限制', 2000],
-    ...captureFields.map((field) => [field.key, field.label, 256]),
+    ...captureFields.map((field) => [field.key, field.label, 256])
   ] as [string, string, number][]) {
     const value = form[name as keyof typeof form]
     if (!value.trim()) fieldErrors[name] = `请填写${label}。`
@@ -499,13 +553,13 @@ async function upload(photoId: string) {
           project_id: currentScope.projectId,
           object_kind: 'inspection',
           object_id: currentExecution.id,
-          version: currentExecution.version,
+          version: currentExecution.version
         },
         asset_ref: {
           project_id: currentScope.projectId,
           object_kind: 'point',
           object_id: currentPoint.asset_id,
-          version: currentPoint.version,
+          version: currentPoint.version
         },
         expected_sha256: digest,
         byte_length: photo.file.size,
@@ -522,10 +576,10 @@ async function upload(photoId: string) {
             sharpness: values.sharpness,
             exposure: values.exposure,
             scale: values.scale,
-            note: values.qualityNote.trim() || null,
-          },
+            note: values.qualityNote.trim() || null
+          }
         },
-        reason: '巡检点位图片接收',
+        reason: '巡检点位图片接收'
       }
       photo.attempt = createUploadAttempt(photo.file, input)
       photos.value = [...photos.value]
@@ -562,7 +616,7 @@ async function retryIngestion(photo: DraftPhoto) {
     const result = await readIngestion(
       scope.value.projectId,
       photo.attempt.result,
-      uploadRequest.signal,
+      uploadRequest.signal
     )
     if (own === generation) {
       photo.ingestion = result
@@ -609,18 +663,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="ct-ui ct-inspections">
-    <header class="ct-inspections__header">
-      <h1>
-        <ClipboardList :size="26" aria-hidden="true" />{{
-          isDetail ? '巡查任务详情' : '日常巡查'
-        }}
-      </h1>
-      <button v-if="isDetail" type="button" @click="openTask()">
-        <ArrowLeft :size="16" aria-hidden="true" />返回任务列表
-      </button>
-    </header>
-    <p>{{ isDetail ? '选择观察点，填写现场情况并上传照片。保存观察记录后，即可提交专家复核。' : '按负责人或状态查找任务，打开任务后可查看观察点和拍摄要求。' }}</p>
+  <section class="ct-inspections" :class="{ 'ct-ui': isDetail }">
+    <div v-if="isDetail" class="flex items-center justify-between gap-3 mb-3">
+      <h1 class="text-xl font-semibold">巡查任务详情</h1>
+      <ElButton @click="openTask()">返回任务列表</ElButton>
+    </div>
     <p v-if="notice" role="status" class="ct-notice">{{ notice }}</p>
     <p v-if="feedback" role="alert">
       {{ feedback.message
@@ -636,127 +683,165 @@ onBeforeUnmount(() => {
       @retry="read"
     />
     <template v-else-if="!isDetail">
-      <div class="ct-filters">
-        <label
-          >负责人<select v-model="assigneeFilter">
-            <option value="mine">分派给我</option>
-            <option value="all">全部可见任务</option>
-          </select></label
-        ><label
-          >任务状态<select v-model="stateFilter">
-            <option value="all">全部</option>
-            <option v-for="state in inspectionStates" :key="state" :value="state">
-              {{ stateLabels[state] }}
-            </option>
-          </select></label
-        >
-      </div>
-      <p class="ct-muted">
-        筛选当前已加载的 {{ pager.state.data?.items.length ?? 0 }} 项任务。{{
-          pager.state.data?.next_cursor ? '尚有更多任务，请继续加载。' : '已加载全部可见任务。'
-        }}
-      </p>
-      <CapabilityState
-        v-if="!visible.length"
-        state="empty"
-        title="没有符合当前筛选的任务"
-        message="可切换负责人、状态或加载更多；任务由项目负责人分派。"
+      <ArtSearchBar
+        v-model="filters"
+        :items="searchItems"
+        :span="8"
+        @search="applied = { ...filters }"
+        @reset="resetFilters"
       />
-      <ul class="ct-task-list">
-        <li v-for="item in visible" :key="item.id">
-          <button type="button" class="ct-task" @click="openTask(item.id)">
-            <span>巡查任务 {{ item.id.slice(0, 8) }}</span
-            ><StatusTag
-              :label="stateLabels[item.state]"
-              :tone="item.state === 'draft' ? 'pending' : 'neutral'"
-            /><span
-              >{{ item.assignee_account_id === scope.accountId ? '分派给我' : '其他负责人' }} ·
-              {{ item.points.length }} 个观察点</span
-            ><span>期限：{{ time(item.due_at) }}</span
-            ><span
-              v-if="
-                Date.parse(item.due_at) < Date.parse(pager.state.data!.evaluated_at) &&
-                item.state === 'draft'
+      <ElCard class="art-card-xs mt-3">
+        <ArtTableHeader
+          v-model:columns="columnChecks"
+          layout="refresh,size,columns,settings"
+          :loading="pager.state.pending"
+          @refresh="refreshTasks"
+        >
+          <template #left>
+            <div class="flex items-center gap-3">
+              <h1 class="text-lg font-semibold">日常巡查</h1>
+              <ElButton class="sm:!hidden" :loading="pager.state.pending" @click="refreshTasks"
+                >刷新</ElButton
+              >
+            </div>
+          </template>
+        </ArtTableHeader>
+        <ArtTable
+          :columns="columns"
+          :data="visible"
+          row-key="id"
+          height="auto"
+          empty-height="220px"
+          :loading="pager.state.pending"
+          empty-text="当前已加载的任务中没有符合条件的记录"
+        >
+          <template #id="{ row }"
+            ><ElButton link type="primary" @click="openTask(row.id)"
+              >巡查任务 {{ row.id.slice(0, 8) }}</ElButton
+            ></template
+          >
+          <template #assignee_account_id="{ row }">{{
+            row.assignee_account_id === scope.accountId ? '分派给我' : '其他负责人'
+          }}</template>
+          <template #state="{ row }: { row: Inspection }"
+            ><ElTag
+              :type="
+                row.state === 'needs_supplement'
+                  ? 'warning'
+                  : row.state === 'cancelled'
+                    ? 'info'
+                    : 'primary'
               "
-              class="ct-overdue"
-              >截至本次刷新时已逾期，上传照片前请联系负责人</span
+              >{{ stateLabels[row.state] }}</ElTag
+            ></template
+          >
+          <template #points="{ row }">{{ row.points.length }} 个</template>
+          <template #due_at="{ row }">
+            <div>{{ time(row.due_at) }}</div>
+            <span
+              v-if="
+                row.state === 'draft' &&
+                pager.state.data &&
+                Date.parse(row.due_at) < Date.parse(pager.state.data.evaluated_at)
+              "
+              class="text-sm text-danger"
+              >已逾期，上传照片前请联系负责人</span
             >
-          </button>
-        </li>
-      </ul>
-      <button
-        v-if="pager.state.data?.next_cursor"
-        type="button"
-        :disabled="pager.state.pending"
-        @click="read"
-      >
-        加载更多任务
-      </button>
+          </template>
+        </ArtTable>
+        <div
+          v-if="pager.state.data?.next_cursor"
+          class="mt-3 flex flex-wrap items-center justify-center gap-3"
+        >
+          <span class="text-sm text-g-600"
+            >当前仅筛选已加载的 {{ pager.state.data.items.length }} 项任务</span
+          >
+          <ElButton :loading="pager.state.pending" @click="read">加载更多任务</ElButton>
+        </div>
+      </ElCard>
     </template>
     <template v-else-if="detail.state.data && execution">
-      <section class="ct-task-summary">
-        <h2>{{ detail.state.data.plan.name }}</h2>
-        <StatusTag
-          :label="stateLabels[execution.state]"
-          :tone="execution.state === 'draft' ? 'pending' : 'neutral'"
-        />
-        <p>计划编号：{{ detail.state.data.plan.code }} · 期限：{{ time(execution.due_at) }}</p>
-        <p>{{ detail.state.data.plan.scope_description }}</p>
-        <p class="ct-muted">任务编号：{{ execution.id }} · 当前版本 {{ execution.version }}</p>
-        <InspectionAssignment
-          v-if="isManager && workspace.state.csrf && ['draft', 'submitted'].includes(execution.state)"
-          ref="assignment" :key="[scopeKey, execution.id, execution.version].join(':')"
-          :task="execution" :csrf="workspace.state.csrf" @updated="read"
-        />
-        <button type="button" @click="openWorkbench">前往现场观察记录</button>
-        <label
-          >选择观察点<select :value="selectedPointId" :disabled="busy" @change="switchPoint">
-            <option
-              v-for="item in detail.state.data.points"
-              :key="item.asset_id"
-              :value="item.asset_id"
-            >
-              {{ item.code }} · {{ item.name }}
-            </option>
-          </select></label
-        >
-      </section>
-      <section v-if="point" class="ct-point">
-        <h2><MapPin :size="20" aria-hidden="true" />{{ point.name }}</h2>
-        <p>稳定编码：{{ point.code }} · 档案版本 {{ point.version }}</p>
-        <dl>
-          <dt>位置说明</dt>
-          <dd>{{ point.location_description }}</dd>
-          <dt>复拍要求</dt>
-          <dd>{{ point.recapture_requirements }}</dd>
-        </dl>
-        <button
-          type="button"
-          @click="
-            router.push({
-              name: 'asset-version',
-              params: {
-                projectId: scope.projectId,
-                assetId: point.asset_id,
-                version: point.version,
-              },
-            })
-          "
-        >
-          查看该版本档案
-        </button>
-      </section>
+      <div class="inspection-context">
+        <ElCard class="art-card-xs">
+          <template #header
+            ><div class="flex flex-wrap items-center gap-3">
+              <h2 class="font-semibold">{{ detail.state.data.plan.name }}</h2>
+              <ElTag>{{ stateLabels[execution.state] }}</ElTag>
+            </div></template
+          >
+          <dl class="task-facts">
+            <dt>计划编号</dt><dd>{{ detail.state.data.plan.code }}</dd> <dt>截止时间</dt
+            ><dd>{{ time(execution.due_at) }}</dd> <dt>巡查范围</dt
+            ><dd>{{ detail.state.data.plan.scope_description }}</dd> <dt>任务编号</dt
+            ><dd>{{ execution.id }} · v{{ execution.version }}</dd>
+          </dl>
+          <InspectionAssignment
+            v-if="
+              isManager && workspace.state.csrf && ['draft', 'submitted'].includes(execution.state)
+            "
+            ref="assignment"
+            :key="[scopeKey, execution.id, execution.version].join(':')"
+            :task="execution"
+            :csrf="workspace.state.csrf"
+            @updated="read"
+          />
+          <ElButton type="primary" plain class="my-3" @click="openWorkbench"
+            >前往现场观察记录</ElButton
+          >
+          <label
+            >选择观察点<select :value="selectedPointId" :disabled="busy" @change="switchPoint">
+              <option
+                v-for="item in detail.state.data.points"
+                :key="item.asset_id"
+                :value="item.asset_id"
+              >
+                {{ item.code }} · {{ item.name }}
+              </option>
+            </select></label
+          >
+        </ElCard>
+        <ElCard v-if="point" class="art-card-xs ct-point">
+          <template #header
+            ><h2 class="flex items-center gap-2 font-semibold"
+              ><MapPin :size="18" aria-hidden="true" />{{ point.name }}</h2
+            ></template
+          >
+          <p>稳定编码：{{ point.code }} · 档案版本 {{ point.version }}</p>
+          <dl>
+            <dt>位置说明</dt>
+            <dd>{{ point.location_description }}</dd>
+            <dt>复拍要求</dt>
+            <dd>{{ point.recapture_requirements }}</dd>
+          </dl>
+          <ElButton
+            link
+            type="primary"
+            @click="
+              router.push({
+                name: 'asset-version',
+                params: {
+                  projectId: scope.projectId,
+                  assetId: point.asset_id,
+                  version: point.version
+                }
+              })
+            "
+          >
+            查看该版本档案
+          </ElButton>
+        </ElCard>
+      </div>
       <p v-if="!canCapture" class="ct-notice">
         此任务当前只读。你可以为分派给自己的待采集或待补充任务填写观察、上传照片。
       </p>
       <form
         v-else
-        class="ct-capture-form"
+        class="art-card p-4 md:p-6 mt-4 mb-4 ct-capture-form"
         :inert="workbench?.busy"
         novalidate
         @submit.prevent="saveDraft"
       >
-        <h2>现场观察与图片</h2>
+        <h2 class="text-lg font-semibold">现场观察与图片</h2>
         <p>上传照片后，在下方“现场观察记录”中保存观察、选择照片用途，再提交专家复核。</p>
         <FormField
           id="capture-material"
@@ -988,8 +1073,8 @@ onBeforeUnmount(() => {
         </ul>
         <button v-if="busy" type="button" @click="stopUpload">停止等待并保留输入</button>
         <div class="ct-draft-actions">
-          <button type="submit" class="ct-primary-button" :disabled="busy">暂存本次草稿</button
-          ><button type="button" :disabled="busy" @click="discard">清除本次草稿</button>
+          <ElButton type="primary" native-type="submit" :disabled="busy">暂存本次草稿</ElButton>
+          <ElButton :disabled="busy" @click="discard">清除本次草稿</ElButton>
         </div>
         <p class="ct-draft-note">
           仅当前标签页，刷新或关闭后丢失，30
@@ -1025,50 +1110,40 @@ onBeforeUnmount(() => {
 </template>
 <style scoped>
 .ct-inspections {
-  max-width: 1080px;
-  margin: 0 auto;
   min-width: 0;
 }
-.ct-inspections__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.inspection-context {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: 16px;
-  flex-wrap: wrap;
+  align-items: start;
 }
-h1,
-h2 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.task-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 16px;
+  margin: 0;
+  overflow-wrap: anywhere;
 }
-h1 {
-  font-size: 26px;
+.task-facts dt {
+  color: var(--el-text-color-secondary);
 }
-h2 {
-  font-size: 20px;
+.ct-capture-form {
+  overflow-wrap: anywhere;
 }
-button {
-  min-height: 44px;
-}
-select {
+.inspection-context select {
   display: block;
   width: 100%;
-  font: inherit;
-  padding: 10px;
-  border: 1px solid var(--ct-border);
-  border-radius: 8px;
-  background: var(--ct-surface);
-  color: var(--ct-text);
 }
-.ct-filters {
-  display: flex;
-  gap: 16px;
-  flex-wrap: wrap;
+.inspection-context label {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
 }
-.ct-filters label {
-  flex: 1;
-  min-width: 150px;
+@media (max-width: 860px) {
+  .inspection-context {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .ct-muted,
 .ct-draft-note {
@@ -1082,36 +1157,11 @@ select {
   border-left: 4px solid var(--ct-brand);
   overflow-wrap: anywhere;
 }
-.ct-task-list,
 .ct-photo-list {
   list-style: none;
   padding: 0;
   display: grid;
   gap: 16px;
-}
-.ct-task-list {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-}
-.ct-task {
-  width: 100%;
-  text-align: left;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 20px;
-  background: var(--ct-surface);
-  border: 1px solid var(--ct-border);
-  border-radius: 12px;
-}
-.ct-task-summary,
-.ct-point,
-.ct-capture-form {
-  padding: 24px;
-  background: var(--ct-surface);
-  border: 1px solid var(--ct-border);
-  border-radius: 12px;
-  margin: 20px 0;
-  overflow-wrap: anywhere;
 }
 .ct-point dd {
   margin: 4px 0 16px;
@@ -1119,9 +1169,6 @@ select {
 }
 .ct-point dt {
   font-weight: 600;
-}
-.ct-overdue {
-  color: var(--ct-error);
 }
 .ct-metadata {
   border: 1px solid var(--ct-border);
@@ -1196,22 +1243,9 @@ select {
   margin-bottom: 0;
 }
 @media (max-width: 600px) {
-  h1 {
-    font-size: 22px;
-  }
-  .ct-task-summary,
-  .ct-point,
-  .ct-capture-form {
-    padding: 16px;
-  }
-  .ct-draft-actions button {
-    width: 100%;
-  }
-  .ct-inspections__header > button {
-    width: 100%;
-  }
-  .ct-filters {
-    gap: 12px;
+  .ct-draft-actions .el-button {
+    flex: 1;
+    margin: 0;
   }
 }
 </style>

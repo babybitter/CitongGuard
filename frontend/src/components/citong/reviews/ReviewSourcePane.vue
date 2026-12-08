@@ -197,30 +197,17 @@ function up(e: PointerEvent) {
       <h3>{{ result.observation.code }} · v{{ result.observation.version }}</h3>
       <p>{{ result.observation.description }}</p>
       <p>观察限制：{{ result.observation.limitations }}</p>
-      <p>
+      <p class="text-sm text-g-600">
         快照 {{ source.snapshot_id }} · 点位 {{ source.point_id }} / v{{ source.point_version }}
       </p>
       <div class="evidence-grid">
         <section>
           <h4>影像与区域</h4>
-          <label
-            >选择影像<select
-              :value="fileId"
-              @change="showImage(($event.target as HTMLSelectElement).value)"
-            >
-              <option v-for="i in images" :key="i.file_id" :value="i.file_id">
-                {{ i.name }} · {{ i.file_id }}
-              </option>
-            </select></label
-          >
-          <button
-            v-if="image && !preview.state[fileId]?.url"
-            type="button"
-            :disabled="preview.state[fileId]?.pending"
-            @click="showImage(fileId)"
-          >
-            查看证据图片
-          </button>
+          <ElSelect v-if="images.length" aria-label="选择影像" :model-value="fileId" @change="showImage">
+            <ElOption v-for="i in images" :key="i.file_id" :label="i.name + ' · ' + i.file_id" :value="i.file_id" />
+          </ElSelect>
+          <ElEmpty v-else description="此版本没有可查看的影像" :image-size="54" />
+          <ElButton v-if="image && !preview.state[fileId]?.url" class="mt-2" :loading="preview.state[fileId]?.pending" @click="showImage(fileId)">查看证据图片</ElButton>
           <p v-if="preview.state[fileId]?.error" role="alert">
             {{ failureFeedback(preview.state[fileId]?.error).message }}
           </p>
@@ -286,7 +273,7 @@ function up(e: PointerEvent) {
           </button>
         </section>
       </div>
-      <RiskConclusionsPanel :project="project" :review="review" :source="source" />
+      <RiskConclusionsPanel class="mt-4" :project="project" :review="review" :source="source" />
       <VisualCandidatesPanel
         v-if="current && image"
         :key="identity + ':' + image.capture_id"
@@ -314,10 +301,14 @@ function up(e: PointerEvent) {
 </template>
 <style scoped>
 .evidence-grid {
+  padding-top: 14px;
+  margin-top: 14px;
+  border-top: 1px solid var(--el-border-color-lighter);
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
   gap: 1rem;
 }
+h3, h4 { font-weight: 600; margin: 0 0 8px; }
 section,
 select {
   min-width: 0;

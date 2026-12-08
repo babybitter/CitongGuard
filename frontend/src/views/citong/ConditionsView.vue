@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, GitBranch, History, Search } from '@lucide/vue'
+import { ArrowLeft, History } from '@lucide/vue'
+import { useTableColumns } from '@/hooks/core/useTableColumns'
 import { workspace } from '../../state/workspace.ts'
 import { assetApi } from '../../services/assets.ts'
 import {
   conditionApi,
   eventLabels,
   trackingLabels,
-  trackingStates,
+  trackingStates
 } from '../../services/conditions.ts'
 import type { Condition } from '../../services/conditions.ts'
 import { ApiFailure, failureFeedback } from '../../services/transport.ts'
@@ -36,14 +37,14 @@ const scope = computed<ArchiveScope | null>(() => {
         accountId: state.account.id,
         actorId: state.account.actor_subject_id,
         projectId: state.capabilities.project.id,
-        authorizationVersion: state.capabilities.authorization_version,
+        authorizationVersion: state.capabilities.authorization_version
       }
     : null
 })
 const scopeKey = computed(() => (scope.value ? archiveScopeKey(scope.value) : ''))
 const components = createCursorPager(
   (project, cursor, signal) => assetApi.list(project, { kind: 'component', cursor }, signal),
-  (row) => row.asset_id,
+  (row) => row.asset_id
 )
 const previews = createConditionPreviews()
 function restricted(error: ApiFailure) {
@@ -62,8 +63,8 @@ function restricted(error: ApiFailure) {
         ...(typeof route.params.componentId === 'string'
           ? { componentId: route.params.componentId }
           : {}),
-        ...(typeof route.params.version === 'string' ? { version: route.params.version } : {}),
-      },
+        ...(typeof route.params.version === 'string' ? { version: route.params.version } : {})
+      }
     })
   }
 }
@@ -73,16 +74,55 @@ const condition = computed(() => data.value?.condition)
 const selectedComponent = ref(''),
   stateFilter = ref('all'),
   search = ref('')
+const query = ref({ state: 'all', keyword: '' })
+const searchItems = [
+  { key: 'component', label: '构件范围' },
+  {
+    key: 'state',
+    label: '跟踪状态',
+    type: 'select',
+    props: {
+      options: [
+        { value: 'all', label: '全部状态' },
+        ...trackingStates.map((value) => ({ value, label: trackingLabels[value] }))
+      ]
+    }
+  },
+  {
+    key: 'keyword',
+    label: '关键词',
+    type: 'input',
+    props: { placeholder: '编号或标题', maxlength: 200, clearable: true }
+  }
+]
+function applySearch() {
+  stateFilter.value = query.value.state || 'all'
+  search.value = query.value.keyword ?? ''
+}
+function resetSearch() {
+  query.value = { state: 'all', keyword: '' }
+  applySearch()
+  if (selectedComponent.value) {
+    selectedComponent.value = ''
+    void chooseComponent()
+  }
+}
+const { columns, columnChecks } = useTableColumns(() => [
+  { prop: 'code', label: '问题编号', minWidth: 125 },
+  { prop: 'title', label: '问题标题', minWidth: 180, useSlot: true },
+  { prop: 'tracking_state', label: '跟踪状态', minWidth: 138, useSlot: true },
+  { prop: 'version', label: '版本', width: 80, useSlot: true }
+])
 const firstComparison = ref(''),
   secondComparison = ref('')
 const locked = computed(
-  () => workspace.state.revalidating || controller.state.pending || !scope.value,
+  () => workspace.state.revalidating || controller.state.pending || !scope.value
 )
 const feedback = computed(() =>
-  controller.state.error ? failureFeedback(controller.state.error) : null,
+  controller.state.error ? failureFeedback(controller.state.error) : null
 )
 const componentFeedback = computed(() =>
-  components.state.error ? failureFeedback(components.state.error) : null,
+  components.state.error ? failureFeedback(components.state.error) : null
 )
 const visible = computed(
   () =>
@@ -90,8 +130,8 @@ const visible = computed(
       (row) =>
         (stateFilter.value === 'all' || row.tracking_state === stateFilter.value) &&
         (!search.value.trim() ||
-          `${row.code} ${row.title}`.toLowerCase().includes(search.value.trim().toLowerCase())),
-    ) ?? [],
+          `${row.code} ${row.title}`.toLowerCase().includes(search.value.trim().toLowerCase()))
+    ) ?? []
 )
 const events = computed(() => data.value?.history?.items ?? [])
 const comparisonSources = computed(() =>
@@ -99,8 +139,8 @@ const comparisonSources = computed(() =>
     ...new Map(
       (data.value?.comparisonSources ?? [])
         .filter((source) => source.observation)
-        .map((source) => [observationKey(source), source]),
-    ).values(),
+        .map((source) => [observationKey(source), source])
+    ).values()
   ].sort((a, b) => {
     const first = a.observation?.observed_at,
       second = b.observation?.observed_at
@@ -108,12 +148,12 @@ const comparisonSources = computed(() =>
       (first ? Date.parse(first) : Number.MAX_SAFE_INTEGER) -
       (second ? Date.parse(second) : Number.MAX_SAFE_INTEGER)
     )
-  }),
+  })
 )
 const compared = computed(() =>
   [firstComparison.value, secondComparison.value].map((key) =>
-    comparisonSources.value.find((source) => observationKey(source) === key),
-  ),
+    comparisonSources.value.find((source) => observationKey(source) === key)
+  )
 )
 watch(comparisonSources, (sources) => {
   if (!sources.some((source) => observationKey(source) === firstComparison.value))
@@ -131,8 +171,8 @@ watch(
     components.reset('')
     controller.clear()
     firstComparison.value = secondComparison.value = ''
-    stateFilter.value = 'all'
-    search.value = ''
+    query.value = { state: 'all', keyword: '' }
+    applySearch()
     const current = scope.value
     if (!current) return
     if (!workspace.state.capabilities?.navigation_keys.includes('issues')) {
@@ -145,7 +185,7 @@ watch(
     if (param('componentId') || param('conditionId'))
       void controller.open(current, param('componentId'), param('conditionId'), param('version'))
   },
-  { immediate: true, flush: 'sync' },
+  { immediate: true, flush: 'sync' }
 )
 watch(
   () => workspace.state.revalidating,
@@ -153,7 +193,7 @@ watch(
     if (pending) previews.clear()
     else previews.clear(scopeKey.value)
   },
-  { flush: 'sync' },
+  { flush: 'sync' }
 )
 async function loadComponents() {
   const key = scopeKey.value
@@ -171,8 +211,8 @@ function destination(id: string, version?: string) {
     params: {
       projectId: scope.value?.projectId ?? String(route.params.projectId),
       conditionId: id,
-      ...(version ? { version } : {}),
-    },
+      ...(version ? { version } : {})
+    }
   }
 }
 async function chooseComponent() {
@@ -181,8 +221,8 @@ async function chooseComponent() {
     name: selectedComponent.value ? 'component-conditions' : 'project-conditions',
     params: {
       projectId: scope.value.projectId,
-      ...(selectedComponent.value ? { componentId: selectedComponent.value } : {}),
-    },
+      ...(selectedComponent.value ? { componentId: selectedComponent.value } : {})
+    }
   })
 }
 async function refresh() {
@@ -202,7 +242,7 @@ async function preview(source: SourceRecord, index: number) {
     scopeKey.value,
     `${file.file_id}:${file.capture_id}`,
     (signal) => readEvidencePreview(current.projectId, file, csrf, signal),
-    (error) => controller.handleFailure(error),
+    (error) => controller.handleFailure(error)
   )
 }
 const tone = (state: Condition['tracking_state']) =>
@@ -215,21 +255,18 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="ct-ui conditions-view">
-    <header class="page-heading">
+  <section class="conditions-view" :class="{ 'ct-ui': !!param('conditionId') }">
+    <header v-if="param('conditionId')" class="page-heading">
       <div>
-        <p class="eyebrow"><GitBranch :size="16" aria-hidden="true" /> 长期跟踪</p>
         <h1>{{ route.meta.title }}</h1>
         <p v-if="route.params.conditionId">查看问题的跟踪状态、关联的观察记录和历次变更。</p>
         <p v-else>选择构件，查看问题记录、现场照片和历次变更。</p>
       </div>
       <button v-if="data" type="button" :disabled="locked" @click="refresh">刷新记录</button>
     </header>
-    <div class="scope-notice">
-      跟踪状态表示办理进度。判断构件是否安全，还需结合现场观察和专家意见。
-    </div>
+
     <CapabilityState
-      v-if="controller.state.status !== 'ready' && controller.state.status !== 'empty'"
+      v-if="!['ready', 'empty', 'idle'].includes(controller.state.status)"
       :state="controller.state.status"
       :message="feedback?.message"
       :request-id="feedback?.requestId"
@@ -238,114 +275,130 @@ onBeforeUnmount(() => {
       @retry="refresh"
     />
     <template v-if="!param('conditionId')">
-      <section v-if="scope && controller.state.status !== 'denied'" class="filter-panel">
-        <label for="condition-component">构件范围</label>
-        <select
-          id="condition-component"
-          v-model="selectedComponent"
-          :disabled="workspace.state.revalidating || controller.state.pending"
-          @change="chooseComponent"
+      <template v-if="scope && controller.state.status !== 'denied'">
+        <ArtSearchBar
+          v-model="query"
+          :items="searchItems"
+          :span="6"
+          :is-expand="true"
+          @search="applySearch"
+          @reset="resetSearch"
         >
-          <option value="">请选择构件</option>
-          <option
-            v-for="item in components.state.data?.items"
-            :key="item.asset_id"
-            :value="item.asset_id"
+          <template #component>
+            <ElSelect
+              id="condition-component"
+              v-model="selectedComponent"
+              aria-label="构件范围"
+              filterable
+              clearable
+              placeholder="请选择构件"
+              :loading="components.state.pending"
+              :disabled="locked"
+              @change="chooseComponent"
+            >
+              <ElOption
+                v-for="item in components.state.data?.items"
+                :key="item.asset_id"
+                :value="item.asset_id"
+                :label="item.code + ' · ' + item.name"
+              />
+              <ElOption
+                v-if="
+                  data?.component &&
+                  !components.state.data?.items.some(
+                    (item) => item.asset_id === data?.component.asset_id
+                  )
+                "
+                :value="data.component.asset_id"
+                :label="data.component.code + ' · ' + data.component.name"
+              />
+            </ElSelect>
+          </template>
+        </ArtSearchBar>
+        <div
+          v-if="componentFeedback || components.state.data?.next_cursor"
+          class="flex flex-wrap items-center gap-2"
+        >
+          <span v-if="componentFeedback" role="alert">{{ componentFeedback.message }}</span>
+          <ElButton :loading="components.state.pending" @click="loadComponents">{{
+            componentFeedback ? '重新加载构件' : '加载更多构件'
+          }}</ElButton>
+        </div>
+        <ElCard v-if="data?.page || controller.state.status === 'idle'" class="art-card-xs">
+          <ArtTableHeader
+            v-model:columns="columnChecks"
+            :layout="data?.page ? 'refresh,size,columns,settings' : 'size,columns,settings'"
+            :loading="controller.state.pending"
+            @refresh="refresh"
           >
-            {{ item.code }} · {{ item.name }}
-          </option>
-          <option
-            v-if="
-              data?.component &&
-              !components.state.data?.items.some(
-                (item) => item.asset_id === data!.component.asset_id,
-              )
+            <template #left
+              ><div class="flex flex-wrap items-center gap-3">
+                <h1 class="text-lg font-semibold">建筑问题记录</h1>
+                <RouterLink
+                  v-if="data?.component"
+                  class="text-theme"
+                  :to="{
+                    name: 'asset-detail',
+                    params: { projectId: scope.projectId, assetId: data.component.asset_id }
+                  }"
+                  >查看构件档案</RouterLink
+                >
+                <ElButton v-if="data?.page" class="sm:!hidden" :disabled="locked" @click="refresh"
+                  >刷新</ElButton
+                >
+              </div></template
+            >
+          </ArtTableHeader>
+          <ArtTable
+            :columns="columns"
+            :data="visible"
+            row-key="id"
+            height="auto"
+            empty-height="220px"
+            :loading="controller.state.pending || (components.state.pending && !selectedComponent)"
+            :empty-text="
+              !selectedComponent
+                ? components.state.status === 'empty'
+                  ? '当前项目暂无可查看的构件'
+                  : '请选择构件，查看对应的问题记录'
+                : '已加载的问题中没有符合条件的记录'
             "
-            :value="data.component.asset_id"
           >
-            {{ data.component.code }} · {{ data.component.name }}
-          </option>
-        </select>
-        <button
-          v-if="components.state.data?.next_cursor"
-          type="button"
-          :disabled="components.state.pending"
-          @click="loadComponents"
-        >
-          加载更多构件
-        </button>
-        <p v-if="componentFeedback" role="alert">
-          {{ componentFeedback.message }}
-          <button type="button" :disabled="components.state.pending" @click="loadComponents">
-            重新加载构件
-          </button>
-        </p>
-        <p v-else-if="components.state.status === 'loading'" role="status">正在读取构件…</p>
-        <p v-else-if="components.state.status === 'empty'">当前项目暂无可查看的构件。</p>
-      </section>
-      <section v-if="data?.page" class="list-panel">
-        <div class="section-title">
-          <h2>{{ data.component.name }}</h2>
-          <RouterLink
-            :to="{
-              name: 'asset-detail',
-              params: { projectId: scope?.projectId, assetId: data.component.asset_id },
-            }"
-            >查看构件档案</RouterLink
-          >
-        </div>
-        <div class="list-filters">
-          <label
-            >跟踪状态<select v-model="stateFilter">
-              <option value="all">全部状态</option>
-              <option v-for="state in trackingStates" :key="state" :value="state">
-                {{ trackingLabels[state] }}
-              </option>
-            </select></label
-          >
-          <label
-            ><span><Search :size="14" aria-hidden="true" /> 编号或标题</span
-            ><input v-model="search" type="search" maxlength="200" placeholder="在已加载的问题中搜索"
-          /></label>
-        </div>
-        <p class="meta">
-          已载入 {{ data.page.items.length }} 项，当前筛选显示 {{ visible.length }} 项。{{
-            data.page.next_cursor ? '还有记录可继续载入。' : '当前构件记录已载入。'
-          }}
-        </p>
-        <CapabilityState
-          v-if="!visible.length"
-          state="empty"
-          message="没有符合条件的问题记录。可更换构件或筛选条件，构件现状仍需现场核实。"
-        />
-        <ul v-else class="condition-list">
-          <li v-for="item in visible" :key="item.id">
-            <RouterLink :to="destination(item.id)"
-              ><span class="stable-code">{{ item.code }}</span
-              ><strong>{{ item.title }}</strong
-              ><span class="meta">v{{ item.version }}</span></RouterLink
-            ><StatusTag
-              :tone="tone(item.tracking_state)"
-              :label="trackingLabels[item.tracking_state]"
-            />
-          </li>
-        </ul>
-        <button
-          v-if="data.page.next_cursor"
-          type="button"
-          :disabled="locked"
-          @click="controller.more('list')"
-        >
-          加载更多问题
-        </button>
-      </section>
+            <template #title="{ row }"
+              ><RouterLink class="text-theme" :to="destination(row.id)">{{
+                row.title
+              }}</RouterLink></template
+            >
+            <template
+              #tracking_state="{ row }: { row: { tracking_state: Condition['tracking_state'] } }"
+              ><ElTag
+                :type="
+                  row.tracking_state === 'tracking'
+                    ? 'primary'
+                    : row.tracking_state === 'draft'
+                      ? 'warning'
+                      : 'info'
+                "
+                >{{ trackingLabels[row.tracking_state] }}</ElTag
+              ></template
+            >
+            <template #version="{ row }">v{{ row.version }}</template>
+          </ArtTable>
+          <div v-if="data?.page?.next_cursor" class="mt-3 flex items-center justify-center gap-3">
+            <span class="meta">当前仅筛选已加载的 {{ data.page.items.length }} 项问题</span>
+            <ElButton :loading="controller.state.pending" @click="controller.more('list')"
+              >加载更多问题</ElButton
+            >
+          </div>
+        </ElCard>
+      </template>
     </template>
     <template v-if="condition && data">
       <nav class="back-links" aria-label="相关档案与记录">
         <RouterLink
           :to="{
             name: 'component-conditions',
-            params: { projectId: scope?.projectId, componentId: condition.component_id },
+            params: { projectId: scope?.projectId, componentId: condition.component_id }
           }"
           ><ArrowLeft :size="15" aria-hidden="true" /> 返回构件问题列表</RouterLink
         ><RouterLink
@@ -354,13 +407,13 @@ onBeforeUnmount(() => {
             params: {
               projectId: scope?.projectId,
               assetId: condition.component_id,
-              version: condition.component_version,
-            },
+              version: condition.component_version
+            }
           }"
           >构件档案 v{{ condition.component_version }}</RouterLink
         >
       </nav>
-      <section class="condition-heading">
+      <ElCard class="art-card-xs">
         <p class="stable-code">
           {{ condition.code }} <span class="meta">· v{{ condition.version }}</span>
         </p>
@@ -384,15 +437,16 @@ onBeforeUnmount(() => {
         <p class="meta">
           本版记录于 {{ timeText(condition.created_at) }} · 可在下方查看每次观察对应的专家意见。
         </p>
-      </section>
-      <section class="timeline-section">
+        <p class="meta">跟踪状态表示办理进度。判断构件是否安全，还需结合现场观察和专家意见。</p>
+      </ElCard>
+      <ElCard class="art-card-xs">
         <div class="section-title">
           <h2><History :size="20" aria-hidden="true" /> 关联变更记录</h2>
           <RouterLink
             v-if="workspace.state.capabilities?.navigation_keys.includes('followups')"
             :to="{
               name: 'condition-followups',
-              params: { projectId: condition.project_id, conditionId: condition.condition_id },
+              params: { projectId: condition.project_id, conditionId: condition.condition_id }
             }"
             >查看此问题的复查记录</RouterLink
           >
@@ -436,8 +490,9 @@ onBeforeUnmount(() => {
               v-for="participant in data.selectedEvent.participants"
               :key="participant.condition_id + participant.participant_role"
             >
-              {{ participant.participant_role === 'source' ? '原问题记录' : '接续跟踪的问题' }}：<RouterLink
-                :to="destination(participant.condition_id, participant.after_version)"
+              {{
+                participant.participant_role === 'source' ? '原问题记录' : '接续跟踪的问题'
+              }}：<RouterLink :to="destination(participant.condition_id, participant.after_version)"
                 >{{ participant.condition_id }} / v{{ participant.after_version }}</RouterLink
               ><span v-if="participant.before_version"
                 >（变更前
@@ -474,8 +529,8 @@ onBeforeUnmount(() => {
             </p>
           </details>
         </section>
-      </section>
-      <section class="sources-section">
+      </ElCard>
+      <ElCard class="art-card-xs sources-section">
         <div class="section-title">
           <h2>{{ data.selectedEvent ? '所选事件涉及的观察' : '当前关联的观察' }}</h2>
           <button
@@ -513,36 +568,12 @@ onBeforeUnmount(() => {
             @restricted="controller.handleFailure"
           />
         </div>
-      </section>
-      <section class="compare-section">
+      </ElCard>
+      <ElCard class="art-card-xs">
         <h2>跨日期证据对照</h2>
         <p class="meta">
           请选择两份已加载的观察记录进行对照。照片受角度和光照影响，请结合现场情况判断变化。
         </p>
-        <div class="comparison-controls">
-          <label v-for="(_, index) in [0, 1]" :key="index"
-            >{{ index === 0 ? '左侧观察' : '右侧观察'
-            }}<select
-              :value="index === 0 ? firstComparison : secondComparison"
-              :disabled="locked"
-              @change="
-                index === 0
-                  ? (firstComparison = ($event.target as HTMLSelectElement).value)
-                  : (secondComparison = ($event.target as HTMLSelectElement).value)
-              "
-            >
-              <option value="">请选择观察版本</option>
-              <option
-                v-for="source in comparisonSources"
-                :key="observationKey(source)"
-                :value="observationKey(source)"
-              >
-                {{ timeText(source.observation!.observed_at, source.observation!.time_certainty) }}
-                · {{ source.observation!.code }} v{{ source.candidate.observation_version }}
-              </option>
-            </select></label
-          >
-        </div>
         <p v-if="comparisonSources.length < 2" class="meta">
           当前可对照来源不足两条；可从上方历史事件载入更多来源。
         </p>
@@ -550,7 +581,32 @@ onBeforeUnmount(() => {
           两侧是同一观察版本，请选择不同版本或日期进行对照。
         </p>
         <div class="comparison-grid">
-          <div v-for="(source, index) in compared" :key="index">
+          <div v-for="(source, index) in compared" :key="index" class="min-w-0">
+            <ElSelect
+              class="mb-3"
+              :aria-label="index === 0 ? '左侧观察' : '右侧观察'"
+              clearable
+              :placeholder="index === 0 ? '选择左侧观察' : '选择右侧观察'"
+              :model-value="index === 0 ? firstComparison : secondComparison"
+              :disabled="locked"
+              @update:model-value="
+                (value) =>
+                  index === 0 ? (firstComparison = value || '') : (secondComparison = value || '')
+              "
+            >
+              <ElOption
+                v-for="option in comparisonSources"
+                :key="observationKey(option)"
+                :value="observationKey(option)"
+                :label="
+                  timeText(option.observation!.observed_at, option.observation!.time_certainty) +
+                  ' · ' +
+                  option.observation!.code +
+                  ' v' +
+                  option.candidate.observation_version
+                "
+              />
+            </ElSelect>
             <ObservationPanel
               v-if="source"
               :source="source"
@@ -564,17 +620,16 @@ onBeforeUnmount(() => {
             <p v-else class="empty-side">尚未选择{{ index === 0 ? '左侧' : '右侧' }}观察</p>
           </div>
         </div>
-      </section>
+      </ElCard>
     </template>
   </section>
 </template>
 
 <style scoped>
 .conditions-view {
-  max-width: 1360px;
-  margin: 0 auto;
   display: grid;
-  gap: 22px;
+  align-content: start;
+  gap: 14px;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -587,6 +642,11 @@ onBeforeUnmount(() => {
   gap: 16px;
   flex-wrap: wrap;
 }
+.section-title h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
 .page-heading p,
 h1,
 h2,
@@ -595,12 +655,6 @@ h3 {
 }
 .page-heading p {
   color: var(--ct-muted);
-}
-.eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
 }
 h2 {
   font-size: 20px;
@@ -616,71 +670,6 @@ h3 {
   background: var(--ct-surface);
   padding: 12px 16px;
   font-size: 14px;
-}
-.filter-panel,
-.list-panel,
-.condition-heading,
-.timeline-section,
-.compare-section {
-  padding: 24px;
-  border: 1px solid var(--ct-border);
-  border-radius: 14px;
-  background: var(--ct-surface);
-  min-width: 0;
-}
-.filter-panel {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-select,
-input {
-  border: 1px solid var(--ct-border);
-  border-radius: 8px;
-  background: var(--ct-surface);
-  color: var(--ct-text);
-  padding: 8px 12px;
-  max-width: 100%;
-  min-width: 0;
-}
-.filter-panel select {
-  flex: 1;
-  min-width: min(100%, 240px);
-}
-.list-filters,
-.comparison-controls {
-  display: flex;
-  gap: 16px;
-  margin: 20px 0 12px;
-  flex-wrap: wrap;
-}
-.list-filters label,
-.comparison-controls label {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  flex: 1;
-  min-width: min(100%, 220px);
-}
-.condition-list {
-  list-style: none;
-  padding: 0;
-  margin: 12px 0 20px;
-}
-.condition-list li {
-  border-top: 1px solid var(--ct-border);
-  padding: 18px 0;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-}
-.condition-list a {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  flex-wrap: wrap;
 }
 .stable-code {
   color: var(--ct-brand);
@@ -761,13 +750,6 @@ summary {
   color: var(--ct-muted);
 }
 @media (max-width: 720px) {
-  .filter-panel,
-  .list-panel,
-  .condition-heading,
-  .timeline-section,
-  .compare-section {
-    padding: 16px;
-  }
   .source-grid,
   .comparison-grid {
     grid-template-columns: 1fr;
@@ -776,11 +758,6 @@ summary {
     grid-template-columns: 1fr;
     gap: 6px;
     padding: 12px;
-  }
-  .condition-list li {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 6px;
   }
 }
 </style>

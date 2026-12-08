@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import type { TreeInstance } from 'element-plus'
 import { useRoute, useRouter } from 'vue-router'
 import { registerNavigationGuard } from '../../domain/navigation-guard.ts'
 import {
   Building2,
-  ChevronRight,
   MapPin,
   Plus,
   History,
-  FolderTree,
   ArrowLeft,
   FileText,
 } from '@lucide/vue'
@@ -30,6 +29,7 @@ import { createAssetPayload, reviseAssetPayload } from '../../domain/archive-for
 import type { AssetForm } from '../../domain/archive-forms.ts'
 import CapabilityState from '../../components/citong/shared/CapabilityState.vue'
 import StatusTag from '../../components/citong/shared/StatusTag.vue'
+import ArchiveTable from '../../components/citong/assets/ArchiveTable.vue'
 import AssetEditor from '../../components/citong/assets/AssetEditor.vue'
 import AssetImportForm from '../../components/citong/assets/AssetImportForm.vue'
 import { canReadIssues } from '../../domain/project-menus'
@@ -68,6 +68,40 @@ const controller = createArchiveController(assetApi, (error) => {
 })
 const data = computed(() => controller.state.data)
 const selected = computed(() => data.value?.selected ?? null)
+interface DirectoryNode {
+  id: string
+  label: string
+  children: DirectoryNode[]
+}
+const directory = ref<TreeInstance>()
+async function openNode(node: DirectoryNode) {
+  await navigate(node.id === 'root' ? undefined : node.id)
+  directory.value?.setCurrentKey(selected.value?.asset_id ?? 'root')
+}
+const tree = computed<DirectoryNode[]>(() => {
+  const bundle = data.value
+  if (!bundle) return []
+  const roots = new Map<string, DirectoryNode>()
+  const makeNode = (asset: Asset): DirectoryNode => ({
+    id: asset.asset_id,
+    label: asset.name,
+    children: []
+  })
+  for (const site of bundle.roots.items) roots.set(site.asset_id, makeNode(site))
+  if (bundle.selected) {
+    const path = [...bundle.ancestors, bundle.selected]
+    const first = path[0]!
+    let node = roots.get(first.asset_id) ?? makeNode(first)
+    roots.set(first.asset_id, node)
+    for (const asset of path.slice(1)) {
+      const child = makeNode(asset)
+      node.children.push(child)
+      node = child
+    }
+    node.children = (bundle.children?.items ?? []).map(makeNode)
+  }
+  return [{ id: 'root', label: '全部古建筑', children: [...roots.values()] }]
+})
 const submission = shallowRef(createSubmitController<AssetCommand | AssetImport>(undefined, 262144))
 const submitState = computed(() => submission.value.state)
 const locked = computed(() =>
@@ -339,24 +373,17 @@ async function history() {
 </script>
 
 <template>
-  <div class="ct-ui ct-archives">
+  <div class="ct-archives">
     <header class="ct-archive-heading">
       <div>
-        <p class="ct-archive-eyebrow">项目档案</p>
-        <h1>{{ route.meta.title }}</h1>
+        <h1 class="text-xl font-semibold">{{ route.meta.title }}</h1>
         <p>从目录中选择古建筑，查看所属建筑、构件和观察点的位置、照片拍摄要求及历史记录。</p>
       </div>
       <div v-if="data && !panel" class="ct-button-row">
-        <button v-if="canWrite && canCreateBelow" type="button" @click="showEditor('import')">
-          批量建档</button
-        ><button
-          v-if="canWrite && canCreateBelow"
-          type="button"
-          class="ct-primary-button"
-          @click="showEditor('create')"
-        >
-          <Plus :size="18" aria-hidden="true" />{{ selected ? '新增下级档案' : '建立古建筑档案' }}
-        </button>
+        <ElButton v-if="canWrite && canCreateBelow" @click="showEditor('import')">批量建档</ElButton>
+        <ElButton v-if="canWrite && canCreateBelow" type="primary" @click="showEditor('create')">
+          <Plus :size="16" class="mr-1" />{{ selected ? '新增下级档案' : '建立古建筑档案' }}
+        </ElButton>
       </div>
     </header>
     <p v-if="notice" class="ct-archive-notice" role="status">{{ notice }}</p>
@@ -376,12 +403,6 @@ async function history() {
       "
     />
     <template v-else>
-      <SpatialDirectory
-        :show-issues="canReadIssues(workspace.state.capabilities)"
-        v-if="extensions.spatial && scope && !selected && !panel && !workspace.state.revalidating"
-        :key="scopeKey"
-        :project="scope.projectId"
-      />
       <div v-if="controller.state.status === 'stale'" class="ct-archive-warning" role="alert">
         {{ resourceFeedback?.message || '内容正在更新，请稍候再操作。' }}
         <button v-if="!controller.state.pending" type="button" @click="controller.refresh()">
@@ -389,76 +410,28 @@ async function history() {
         </button>
       </div>
       <div class="ct-archive-layout">
-        <aside class="ct-archive-directory" aria-label="古建筑档案目录">
-          <div class="ct-directory-title">
-            <FolderTree :size="20" aria-hidden="true" />
-            <h2>档案目录</h2>
-          </div>
-          <button
-            type="button"
-            class="ct-directory-root"
-            :aria-current="!selected ? 'page' : undefined"
-            @click="navigate()"
-          >
-            全部古建筑
-          </button>
-          <ul class="ct-directory-list">
-            <li v-for="site in data.roots.items" :key="site.asset_id">
-              <button
-                type="button"
-                :class="{
-                  selected:
-                    site.asset_id === selected?.asset_id ||
-                    data.ancestors.some((item) => item.asset_id === site.asset_id),
-                }"
-                @click="navigate(site.asset_id)"
-              >
-                <Building2 :size="18" aria-hidden="true" /><span
-                  >{{ site.name }}<small>{{ site.code }}</small></span
-                >
-              </button>
-            </li>
-          </ul>
-          <p v-if="!data.roots.items.length" class="ct-directory-empty">本项目尚无古建筑档案。</p>
-          <button
-            v-if="data.roots.next_cursor"
-            type="button"
-            :disabled="controller.state.pending"
-            @click="controller.more('roots')"
-          >
-            加载更多古建筑
-          </button>
-          <div v-if="selected" class="ct-directory-path">
-            <p>档案所在位置</p>
-            <ol>
-              <li v-for="asset in [...data.ancestors, selected]" :key="asset.asset_id">
-                <button
-                  type="button"
-                  :aria-current="asset.asset_id === selected.asset_id ? 'page' : undefined"
-                  @click="navigate(asset.asset_id)"
-                >
-                  {{ kindLabels[asset.kind] }} · {{ asset.name }}
-                </button>
-              </li>
-            </ol>
-          </div>
+        <aside aria-label="古建筑档案目录">
+          <ElCard class="art-card-xs">
+            <template #header><h2 class="text-base font-semibold">档案目录</h2></template>
+            <ElTree ref="directory" :data="tree" node-key="id" highlight-current default-expand-all
+              :current-node-key="selected?.asset_id ?? 'root'" :expand-on-click-node="false"
+              @node-click="openNode">
+              <template #default="{ data: node }"><span class="truncate" :title="node.label">{{ node.label }}</span></template>
+            </ElTree>
+            <ElButton v-if="data.roots.next_cursor" link type="primary" :loading="controller.state.pending"
+              class="mt-3" @click="controller.more('roots')">加载更多古建筑</ElButton>
+          </ElCard>
         </aside>
         <main class="ct-archive-main">
-          <nav class="ct-archive-breadcrumbs" aria-label="档案位置">
-            <button type="button" @click="navigate()">全部古建筑</button
-            ><template
-              v-for="asset in [...data.ancestors, ...(selected ? [selected] : [])]"
-              :key="asset.asset_id"
-              ><ChevronRight :size="14" aria-hidden="true" /><button
-                type="button"
-                :aria-current="asset.asset_id === selected?.asset_id ? 'page' : undefined"
-                @click="navigate(asset.asset_id)"
-              >
+          <nav v-if="selected" class="mb-3" aria-label="档案位置">
+            <ElBreadcrumb separator="/">
+              <ElBreadcrumbItem :to="destination()">全部古建筑</ElBreadcrumbItem>
+              <ElBreadcrumbItem v-for="asset in [...data.ancestors, selected]" :key="asset.asset_id" :to="destination(asset.asset_id)">
                 {{ asset.name }}
-              </button></template
-            >
+              </ElBreadcrumbItem>
+            </ElBreadcrumb>
           </nav>
-          <section v-if="panel" ref="editorHeading" class="ct-archive-panel ct-editor-panel">
+          <section v-if="panel" ref="editorHeading" class="ct-ui art-card p-5">
             <div v-if="feedback" class="ct-archive-error" role="alert">
               <p>{{ feedback.message }}</p>
               <p v-if="feedback.requestId" class="ct-meta">请求编号：{{ feedback.requestId }}</p>
@@ -510,7 +483,7 @@ async function history() {
             />
           </section>
           <template v-else-if="selected">
-            <section class="ct-archive-panel">
+            <section class="ct-ui art-card p-5 mb-4">
               <div class="ct-detail-title">
                 <div class="ct-detail-symbol">
                   <MapPin
@@ -669,101 +642,30 @@ async function history() {
                 </button>
               </div>
             </section>
-            <section v-if="data.children" class="ct-archive-panel">
-              <div class="ct-section-heading">
-                <h2>下级档案</h2>
-                <span class="ct-meta">{{ kindLabels[selected.kind] }}之下的建筑、构件与观察点</span>
-              </div>
-              <div v-if="data.children.items.length" class="ct-child-grid">
-                <button
-                  v-for="child in data.children.items"
-                  :key="child.asset_id"
-                  type="button"
-                  class="ct-child-card"
-                  @click="navigate(child.asset_id)"
-                >
-                  <span class="ct-child-kind">{{ kindLabels[child.kind] }}</span><strong>{{
-                    child.name
-                  }}</strong
-                  ><small>{{ child.code }}</small
-                  ><StatusTag
-                    :label="statusLabels[child.status]"
-                    :tone="statusTone(child.status)"
-                  />
-                </button>
-              </div>
-              <div v-else class="ct-archive-empty">
-                <MapPin :size="32" aria-hidden="true" />
-                <h3>尚未建立下级档案</h3>
-                <p>
-                  {{
-                    canWrite && canCreateBelow
-                      ? '可从当前对象继续建立构件或观察点，并填写定位与复拍要求。'
-                      : '当前范围没有下级记录。'
-                  }}
-                </p>
-                <button
-                  v-if="canWrite && canCreateBelow"
-                  type="button"
-                  @click="showEditor('create')"
-                >
-                  建立下级档案
-                </button>
-              </div>
-              <button
-                v-if="data.children.next_cursor"
-                type="button"
-                :disabled="controller.state.pending"
-                @click="controller.more('children')"
-              >
-                加载更多下级档案
-              </button>
-            </section>
-            <button
-              type="button"
+            <ArchiveTable v-if="data.children" title="下级档案" :rows="data.children.items"
+              :pending="controller.state.pending" :more="!!data.children.next_cursor"
+              :readonly="!data.canMaintain" empty-text="当前对象没有下级档案"
+              @open="navigate" @more="controller.more('children')" @refresh="controller.refresh()" />
+            <ElButton
               class="ct-return-button"
               @click="navigate(data.ancestors.at(-1)?.asset_id)"
             >
               <ArrowLeft :size="16" aria-hidden="true" />{{
                 data.ancestors.length ? '返回所属对象' : '返回古建目录'
               }}
-            </button>
+            </ElButton>
           </template>
-          <section v-else class="ct-archive-panel">
-            <div class="ct-section-heading">
-              <h2>项目古建筑</h2>
-              <span v-if="!data.canMaintain" class="ct-readonly">只读访问</span>
-            </div>
-            <div v-if="data.roots.items.length" class="ct-child-grid">
-              <button
-                v-for="site in data.roots.items"
-                :key="site.asset_id"
-                type="button"
-                class="ct-child-card"
-                @click="navigate(site.asset_id)"
-              >
-                <span class="ct-child-kind">古建筑档案</span><strong>{{ site.name }}</strong
-                ><small>{{ site.code }}</small
-                ><StatusTag :label="statusLabels[site.status]" :tone="statusTone(site.status)" />
-              </button>
-            </div>
-            <div v-else class="ct-archive-empty">
-              <Building2 :size="40" aria-hidden="true" />
-              <h2>为本项目建立第一份档案</h2>
-              <p>从古建名称与档案编号开始，逐步补充建筑、构件、观察点和复拍要求。</p>
-              <button
-                v-if="data.canMaintain && !workspace.state.revalidating"
-                type="button"
-                class="ct-primary-button"
-                @click="showEditor('create')"
-              >
-                新建档案草稿
-              </button>
-              <p v-else>当前没有建档权限，请联系项目负责人安排。</p>
-            </div>
-          </section>
+          <ArchiveTable v-else title="项目古建筑" :rows="data.roots.items" :pending="controller.state.pending"
+            :more="!!data.roots.next_cursor" :readonly="!data.canMaintain" empty-text="当前项目暂无古建筑档案"
+            @open="navigate" @more="controller.more('roots')" @refresh="controller.refresh()" >
+            <template v-if="extensions.spatial && scope && !workspace.state.revalidating" #footer>
+              <SpatialDirectory class="ct-ui" :key="scopeKey" :project="scope.projectId"
+                :show-issues="canReadIssues(workspace.state.capabilities)" />
+            </template>
+          </ArchiveTable>
         </main>
       </div>
+
     </template>
   </div>
 </template>
@@ -784,132 +686,17 @@ async function history() {
   color: var(--ct-muted);
   font-size: 14px;
 }
-.ct-archive-eyebrow {
-  letter-spacing: 1px;
-}
-.ct-primary-button {
-  gap: 8px;
-}
 .ct-archive-layout {
   display: grid;
-  grid-template-columns: 260px minmax(0, 1fr);
-  gap: 24px;
+  grid-template-columns: clamp(200px, 21%, 270px) minmax(0, 1fr);
+  gap: 16px;
   align-items: start;
 }
-.ct-archive-directory,
-.ct-archive-panel {
-  padding: 24px;
-  background: var(--ct-surface);
-  border: 1px solid var(--ct-border);
-  border-radius: 12px;
-}
-.ct-archive-directory {
-  padding: 20px 12px;
-  position: sticky;
-  top: 20px;
-}
-.ct-directory-title {
-  display: flex;
-  gap: 10px;
-  padding: 0 10px 16px;
-  align-items: center;
-  color: var(--ct-brand);
-}
-h2 {
-  margin: 0;
-  font-size: 19px;
-}
-.ct-directory-title h2 {
-  font-size: 16px;
-}
-.ct-directory-list,
-.ct-directory-path ol {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.ct-directory-list button,
-.ct-directory-root {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  text-align: left;
-  border: 0;
-  width: 100%;
-  padding: 12px;
-  background: transparent;
-}
-.ct-directory-list button.selected {
-  color: var(--ct-brand);
-  background: var(--el-color-primary-light-9);
-}
-.ct-directory-list span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.ct-directory-list svg {
-  flex: none;
-  margin-top: 4px;
-}
-.ct-directory-list small {
-  display: block;
-  font-size: 12px;
-  color: var(--ct-muted);
-  margin-top: 3px;
-}
-.ct-directory-empty {
-  margin: 12px;
-  color: var(--ct-muted);
-  font-size: 14px;
-}
-.ct-directory-path {
-  margin: 20px 10px 0;
-  border-top: 1px solid var(--ct-border);
-  padding-top: 12px;
-}
-.ct-directory-path p {
-  color: var(--ct-muted);
-  font-size: 12px;
-}
-.ct-directory-path li {
-  border-left: 2px solid var(--ct-border);
-  margin-left: 4px;
-  padding-left: 10px;
-}
-.ct-directory-path button {
-  border: 0;
-  padding: 6px 4px;
-  text-align: left;
-  background: transparent;
-  font-size: 13px;
-}
-.ct-directory-path [aria-current='page'] {
-  color: var(--ct-brand);
-  font-weight: 600;
-}
+.ct-archive-layout aside { min-width: 0; }
+.ct-archive-layout :deep(.el-tree-node__content) { height: 34px; }
+.ct-archive-layout :deep(.el-breadcrumb) { line-height: 1.8; }
 .ct-archive-main {
   min-width: 0;
-}
-.ct-archive-panel {
-  margin-bottom: 20px;
-}
-.ct-archive-breadcrumbs {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 0 0 12px;
-}
-.ct-archive-breadcrumbs button {
-  font-size: 13px;
-  border: 0;
-  padding: 4px 6px;
-  background: transparent;
-  color: var(--ct-muted);
-}
-.ct-archive-breadcrumbs [aria-current='page'] {
-  color: var(--ct-brand);
-  font-weight: 600;
 }
 .ct-detail-title {
   display: flex;
@@ -993,59 +780,6 @@ h2 {
   border-left: 3px solid var(--ct-accent);
   border-radius: 6px;
 }
-.ct-section-heading {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 20px;
-}
-.ct-child-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-.ct-child-card {
-  text-align: left;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 20px;
-  border-color: var(--ct-border);
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.ct-child-card strong {
-  font-size: 17px;
-}
-.ct-child-card small {
-  font-size: 13px;
-  color: var(--ct-muted);
-}
-.ct-child-kind {
-  font-size: 12px;
-  color: var(--ct-brand);
-}
-.ct-archive-empty {
-  text-align: center;
-  padding: 36px 16px;
-  color: var(--ct-muted);
-}
-.ct-archive-empty svg {
-  color: var(--ct-brand);
-  margin-bottom: 12px;
-}
-.ct-archive-empty h2,
-.ct-archive-empty h3 {
-  color: var(--ct-text);
-  margin: 8px 0;
-}
-.ct-archive-empty p {
-  max-width: 600px;
-  margin: 12px auto 20px;
-}
 .ct-archive-notice,
 .ct-archive-warning,
 .ct-archive-error {
@@ -1106,55 +840,9 @@ h2 {
 .ct-history li > div {
   min-width: 0;
 }
-@media (max-width: 1150px) {
-  .ct-archive-layout {
-    grid-template-columns: 220px minmax(0, 1fr);
-    gap: 16px;
-  }
-  .ct-child-grid {
-    grid-template-columns: 1fr;
-  }
-  .ct-archive-panel {
-    padding: 20px;
-  }
-}
 @media (max-width: 800px) {
-  .ct-archive-layout {
-    grid-template-columns: 1fr;
-  }
-  .ct-archive-directory {
-    position: static;
-  }
-  .ct-directory-list {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .ct-directory-path {
-    display: none;
-  }
-  .ct-archive-heading {
-    flex-wrap: wrap;
-  }
-  .ct-archive-facts {
-    grid-template-columns: 1fr;
-  }
-  .ct-history li {
-    align-items: flex-start;
-    flex-wrap: wrap;
-  }
-}
-@media (max-width: 420px) {
-  .ct-directory-list {
-    grid-template-columns: 1fr;
-  }
-  .ct-archive-panel {
-    padding: 16px;
-  }
-  .ct-detail-symbol {
-    display: none;
-  }
-  .ct-detail-title h2 {
-    font-size: 22px;
-  }
+  .ct-archive-layout, .ct-archive-facts { grid-template-columns: 1fr; }
+  .ct-archive-layout aside :deep(.el-tree) { max-height: 210px; overflow: auto; }
+  .ct-archive-heading, .ct-history li { flex-wrap: wrap; }
 }
 </style>
