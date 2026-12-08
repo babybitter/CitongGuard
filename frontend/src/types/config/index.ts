@@ -103,6 +103,7 @@ export interface FastEnterBaseItem {
 
 // 快速入口应用项
 export interface FastEnterApplication extends FastEnterBaseItem {
+  action?: 'run-benchmark'
   /** 应用描述 */
   description: string
   /** 图标代码 */

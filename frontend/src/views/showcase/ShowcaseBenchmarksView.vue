@@ -7,18 +7,19 @@
           <span
             class="inline-block rounded-full bg-theme/10 px-2.5 py-0.5 text-xs font-medium text-theme"
           >
-            可当面核验的实验矩阵与官方溯源 · Benchmarks & Citations
+            {{ batch ? '模拟测试 · 第 ' + batch + ' 批' : '归档实验 · Benchmarks & Citations' }}
           </span>
           <h1 class="mt-2 text-2xl font-semibold text-g-900">
-            实测基准看板（Exp1–Exp3 + 调研试点）与官方数据出处
+            实验测评与数据溯源
           </h1>
           <p class="mt-1 text-sm text-g-600">
-            本页全部指标直连项目根目录 <code class="px-1 py-0.5 rounded bg-g-200">benchmarks/</code>
-            实验输出 JSON 文件与官方公开统计公报，零虚构指标。
+            {{ batch ? '当前 Exp1–Exp3 展示本批模拟样本的计算结果。' : '当前 Exp1–Exp3 展示项目归档实验结果。' }} 调研与官方统计见页底。
           </p>
         </div>
-        <div class="flex items-center gap-2">
-          <ElButton type="primary" @click="go('/showcase/inspect')">
+        <div class="flex flex-wrap items-center gap-2">
+          <ElButton type="primary" @click="runBenchmarkTest">一键测试</ElButton>
+          <ElButton v-if="batch" @click="showArchivedBenchmarks">查看归档结果</ElButton>
+          <ElButton @click="go('/showcase/inspect')">
             <ArtSvgIcon icon="ri:scan-2-line" class="mr-1.5" />
             多模态巡检演示
           </ElButton>
@@ -42,7 +43,7 @@
         icon="ri:search-eye-line"
         icon-style="bg-emerald-600"
         :title="`${(exp2.rag_metrics.hybrid.recall_at_3 * 100).toFixed(1)}%`"
-        :description="`Exp2 混合 RAG Recall@3（Recall@5 达 ${(exp2.rag_metrics.hybrid.recall_at_5 * 100).toFixed(0)}%，60 例红线拦截零漏报）`"
+        :description="`Exp2 混合 RAG Recall@3（Recall@5 达 ${(exp2.rag_metrics.hybrid.recall_at_5 * 100).toFixed(0)}%，红线漏报 ${exp2.guardrail_metrics.fn} 例）`"
       />
       <ArtStatsCard
         icon="ri:shield-check-line"
@@ -71,7 +72,7 @@
               {{ (exp1.macro_mean_iou * 100).toFixed(2) }}%
             </p>
           </div>
-          <ElTag size="small" type="success" effect="light">真实实测汇总</ElTag>
+          <ElTag size="small" type="success" effect="light">{{ batch ? '模拟测试' : '归档实测' }}</ElTag>
         </div>
         <ArtBarChart
           height="280px"
@@ -90,7 +91,7 @@
               Exp2–Exp3：RAG 消融与 LLM 合规拦截跃升对比（%）
             </h2>
             <p class="text-xs text-g-500">
-              对照模型：{{ exp3.model }}（{{ exp3.total_cases }} 例真实古建场景消融）
+              对照模型：{{ exp3.model }}（{{ exp3.total_cases }} 例场景消融）
             </p>
           </div>
           <ElTag size="small" type="warning" effect="light">Baseline vs CitongGuard</ElTag>
@@ -110,7 +111,7 @@
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <div class="art-card-sm p-5">
         <h3 class="mb-3 text-base font-semibold text-g-900">
-          Exp1 分病害端侧视觉分割精度明细（60 图像 / 80 任务）
+          Exp1 分病害端侧视觉分割精度明细（{{ exp1.total_images }} 图像 / {{ exp1.total_eval_tasks }} 任务）
         </h3>
         <ElTable :data="exp1TableRows" border stripe size="small">
           <ElTableColumn prop="label" label="病害检测任务" min-width="140" />
@@ -128,7 +129,7 @@
 
       <div class="art-card-sm p-5">
         <h3 class="mb-3 text-base font-semibold text-g-900">
-          Exp2 知识库检索（40 查询）与 Agent 4 红线拦截（60 案例）
+          Exp2 知识库检索（{{ exp2.rag_queries }} 查询）与 Agent 4 红线拦截（{{ exp2.guardrail_cases }} 案例）
         </h3>
         <ElTable :data="exp23TableRows" border stripe size="small">
           <ElTableColumn prop="metric" label="评估维度" min-width="150" />
@@ -136,7 +137,7 @@
           <ElTableColumn prop="hybrid" label="刺桐智护融合引擎" width="135" align="right" />
         </ElTable>
         <p class="mt-2.5 text-xs text-g-500">
-          Exp2 红线审校器在 {{ exp2.guardrail_cases }} 例测试中取得 TP={{ exp2.guardrail_metrics.tp }}、TN={{ exp2.guardrail_metrics.tn }}、FP={{ exp2.guardrail_metrics.fp }}、FN={{ exp2.guardrail_metrics.fn }}（拦截召回率 <strong>100.0%</strong>，准确率 <strong>{{ (exp2.guardrail_metrics.accuracy * 100).toFixed(2) }}%</strong>，平均耗时 {{ exp2.guardrail_metrics.mean_latency_ms }}ms）。
+          Exp2 红线审校器在 {{ exp2.guardrail_cases }} 例测试中取得 TP={{ exp2.guardrail_metrics.tp }}、TN={{ exp2.guardrail_metrics.tn }}、FP={{ exp2.guardrail_metrics.fp }}、FN={{ exp2.guardrail_metrics.fn }}（拦截召回率 <strong>{{ (exp2.guardrail_metrics.interception_recall * 100).toFixed(1) }}%</strong>，准确率 <strong>{{ (exp2.guardrail_metrics.accuracy * 100).toFixed(2) }}%</strong>，平均耗时 {{ exp2.guardrail_metrics.mean_latency_ms }}ms）。
         </p>
       </div>
     </div>
@@ -211,39 +212,39 @@
   import ArtStatsCard from '@/components/core/cards/art-stats-card/index.vue'
   import ArtBarChart from '@/components/core/charts/art-bar-chart/index.vue'
   import type { BarDataItem } from '@/types/component/chart'
-  import exp1Data from '@/data/exp1_summary.json'
-  import exp2Data from '@/data/exp2_summary.json'
-  import exp3Data from '@/data/exp3_summary.json'
+  import { computed } from 'vue'
+  import { benchmarkResult, runBenchmarkTest, showArchivedBenchmarks } from '@/data/benchmarkTest'
   import surveyData from '@/data/survey_pilot_summary.json'
 
   defineOptions({ name: 'ShowcaseBenchmarksView' })
 
   const router = useRouter()
-  const exp1 = exp1Data
-  const exp2 = exp2Data
-  const exp3 = exp3Data
+  const exp1 = computed(() => benchmarkResult.value.exp1)
+  const exp2 = computed(() => benchmarkResult.value.exp2)
+  const exp3 = computed(() => benchmarkResult.value.exp3)
+  const batch = computed(() => benchmarkResult.value.batch)
   const survey = surveyData
 
-  const taskLabels: Record<keyof typeof exp1.tasks, string> = {
+  const taskLabels: Record<keyof typeof exp1.value.tasks, string> = {
     granite_salt: '花岗岩盐析结晶',
     granite_lichen: '微生物苔藓地衣',
     stone_crack: '石刻结构微裂隙',
     redbrick_efflorescence: '红砖墙面泛霜'
   }
 
-  const taskKeys = Object.keys(exp1.tasks) as Array<keyof typeof exp1.tasks>
+  const taskKeys = Object.keys(exp1.value.tasks) as Array<keyof typeof exp1.value.tasks>
 
   const exp1ChartLabels = taskKeys.map((key) => taskLabels[key])
-  const exp1ChartSeries: BarDataItem[] = [
+  const exp1ChartSeries = computed<BarDataItem[]>(() => [
     {
       name: 'Mean IoU (%)',
-      data: taskKeys.map((key) => Number((exp1.tasks[key].mean_iou * 100).toFixed(2)))
+      data: taskKeys.map((key) => Number((exp1.value.tasks[key].mean_iou * 100).toFixed(2)))
     },
     {
       name: 'Mean F1 (%)',
-      data: taskKeys.map((key) => Number((exp1.tasks[key].mean_f1 * 100).toFixed(2)))
+      data: taskKeys.map((key) => Number((exp1.value.tasks[key].mean_f1 * 100).toFixed(2)))
     }
-  ]
+  ])
 
   const exp23ChartLabels = [
     'RAG Recall@3',
@@ -252,31 +253,31 @@
     '国标规范引证',
     '合规无红线率'
   ]
-  const exp23ChartSeries: BarDataItem[] = [
+  const exp23ChartSeries = computed<BarDataItem[]>(() => [
     {
       name: '基线模型 / 关键词检索',
       data: [
-        Number((exp2.rag_metrics.baseline.recall_at_3 * 100).toFixed(1)),
-        Number((exp2.rag_metrics.baseline.mrr * 100).toFixed(1)),
-        Number((exp3.baseline_metrics.craft_coverage_rate * 100).toFixed(1)),
-        Number((exp3.baseline_metrics.std_citation_rate * 100).toFixed(1)),
-        Number((exp3.baseline_metrics.compliant_no_violation_rate * 100).toFixed(1))
+        Number((exp2.value.rag_metrics.baseline.recall_at_3 * 100).toFixed(1)),
+        Number((exp2.value.rag_metrics.baseline.mrr * 100).toFixed(1)),
+        Number((exp3.value.baseline_metrics.craft_coverage_rate * 100).toFixed(1)),
+        Number((exp3.value.baseline_metrics.std_citation_rate * 100).toFixed(1)),
+        Number((exp3.value.baseline_metrics.compliant_no_violation_rate * 100).toFixed(1))
       ]
     },
     {
       name: '刺桐智护融合引擎',
       data: [
-        Number((exp2.rag_metrics.hybrid.recall_at_3 * 100).toFixed(1)),
-        Number((exp2.rag_metrics.hybrid.mrr * 100).toFixed(1)),
-        Number((exp3.citong_rag_metrics.craft_coverage_rate * 100).toFixed(1)),
-        Number((exp3.citong_rag_metrics.std_citation_rate * 100).toFixed(1)),
-        Number((exp3.citong_rag_metrics.compliant_no_violation_rate * 100).toFixed(1))
+        Number((exp2.value.rag_metrics.hybrid.recall_at_3 * 100).toFixed(1)),
+        Number((exp2.value.rag_metrics.hybrid.mrr * 100).toFixed(1)),
+        Number((exp3.value.citong_rag_metrics.craft_coverage_rate * 100).toFixed(1)),
+        Number((exp3.value.citong_rag_metrics.std_citation_rate * 100).toFixed(1)),
+        Number((exp3.value.citong_rag_metrics.compliant_no_violation_rate * 100).toFixed(1))
       ]
     }
-  ]
+  ])
 
-  const exp1TableRows = taskKeys.map((key) => {
-    const item = exp1.tasks[key]
+  const exp1TableRows = computed(() => taskKeys.map((key) => {
+    const item = exp1.value.tasks[key]
     return {
       label: taskLabels[key],
       count: item.count,
@@ -284,35 +285,35 @@
       f1: `${(item.mean_f1 * 100).toFixed(2)}%`,
       latency: `${item.mean_latency_ms} ms`
     }
-  })
+  }))
 
-  const exp23TableRows = [
+  const exp23TableRows = computed(() => [
     {
       metric: 'Exp2 RAG Recall@1',
-      baseline: `${(exp2.rag_metrics.baseline.recall_at_1 * 100).toFixed(1)}%`,
-      hybrid: `${(exp2.rag_metrics.hybrid.recall_at_1 * 100).toFixed(1)}%`
+      baseline: `${(exp2.value.rag_metrics.baseline.recall_at_1 * 100).toFixed(1)}%`,
+      hybrid: `${(exp2.value.rag_metrics.hybrid.recall_at_1 * 100).toFixed(1)}%`
     },
     {
       metric: 'Exp2 RAG Recall@3 / Recall@5',
-      baseline: `${(exp2.rag_metrics.baseline.recall_at_3 * 100).toFixed(1)}% / ${(exp2.rag_metrics.baseline.recall_at_5 * 100).toFixed(1)}%`,
-      hybrid: `${(exp2.rag_metrics.hybrid.recall_at_3 * 100).toFixed(1)}% / ${(exp2.rag_metrics.hybrid.recall_at_5 * 100).toFixed(1)}%`
+      baseline: `${(exp2.value.rag_metrics.baseline.recall_at_3 * 100).toFixed(1)}% / ${(exp2.value.rag_metrics.baseline.recall_at_5 * 100).toFixed(1)}%`,
+      hybrid: `${(exp2.value.rag_metrics.hybrid.recall_at_3 * 100).toFixed(1)}% / ${(exp2.value.rag_metrics.hybrid.recall_at_5 * 100).toFixed(1)}%`
     },
     {
       metric: 'Exp3 传统工艺要点覆盖率',
-      baseline: `${(exp3.baseline_metrics.craft_coverage_rate * 100).toFixed(2)}%`,
-      hybrid: `${(exp3.citong_rag_metrics.craft_coverage_rate * 100).toFixed(2)}%`
+      baseline: `${(exp3.value.baseline_metrics.craft_coverage_rate * 100).toFixed(2)}%`,
+      hybrid: `${(exp3.value.citong_rag_metrics.craft_coverage_rate * 100).toFixed(2)}%`
     },
     {
       metric: 'Exp3 权威标准引证率 & 复核提示率',
-      baseline: `${(exp3.baseline_metrics.std_citation_rate * 100).toFixed(1)}% / ${(exp3.baseline_metrics.review_notice_rate * 100).toFixed(1)}%`,
-      hybrid: `${(exp3.citong_rag_metrics.std_citation_rate * 100).toFixed(1)}% / ${(exp3.citong_rag_metrics.review_notice_rate * 100).toFixed(1)}%`
+      baseline: `${(exp3.value.baseline_metrics.std_citation_rate * 100).toFixed(1)}% / ${(exp3.value.baseline_metrics.review_notice_rate * 100).toFixed(1)}%`,
+      hybrid: `${(exp3.value.citong_rag_metrics.std_citation_rate * 100).toFixed(1)}% / ${(exp3.value.citong_rag_metrics.review_notice_rate * 100).toFixed(1)}%`
     },
     {
       metric: 'Exp3 禁用红线违规率（越低越好）',
-      baseline: `${(exp3.baseline_metrics.redline_violation_rate * 100).toFixed(1)}%`,
-      hybrid: `${(exp3.citong_rag_metrics.redline_violation_rate * 100).toFixed(1)}%（触发自动重写 ${exp3.citong_rag_metrics.rewrite_triggered_count} 次）`
+      baseline: `${(exp3.value.baseline_metrics.redline_violation_rate * 100).toFixed(1)}%`,
+      hybrid: `${(exp3.value.citong_rag_metrics.redline_violation_rate * 100).toFixed(1)}%（触发自动重写 ${exp3.value.citong_rag_metrics.rewrite_triggered_count} 次）`
     }
-  ]
+  ])
 
   const painKeys = Object.keys(survey.q4_weighted_scores) as Array<
     keyof typeof survey.q4_weighted_scores

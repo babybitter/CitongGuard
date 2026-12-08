@@ -23,14 +23,15 @@
       <div>
         <div class="grid grid-cols-2 gap-1.5">
           <!-- 应用列表 -->
-          <div
+          <button type="button"
             v-for="application in enabledApplications"
             :key="application.name"
-            class="mr-3 c-p flex-c gap-3 rounded-lg p-2 hover:bg-g-200/70 dark:hover:bg-g-200/90 hover:[&_.app-icon]:!bg-transparent"
+            class="mr-3 text-left c-p flex-c gap-3 rounded-lg p-2 hover:bg-g-200/70 dark:hover:bg-g-200/90 hover:[&_.app-icon]:!bg-transparent"
             @click="handleApplicationClick(application)"
           >
             <div class="app-icon size-12 flex-cc rounded-lg bg-g-200/80 dark:bg-g-300/30">
-              <ArtSvgIcon
+              <FlaskConical v-if="application.action" :size="20" :style="{color: application.iconColor}" />
+              <ArtSvgIcon v-else
                 class="text-xl"
                 :icon="application.icon"
                 :style="{ color: application.iconColor }"
@@ -40,7 +41,7 @@
               <h3 class="m-0 text-sm font-medium text-g-800">{{ application.name }}</h3>
               <p class="mt-1 text-xs text-g-600">{{ application.description }}</p>
             </div>
-          </div>
+          </button>
         </div>
       </div>
 
@@ -62,6 +63,7 @@
 </template>
 
 <script setup lang="ts">
+  import { FlaskConical } from '@lucide/vue'
   import { useFastEnter } from '@/hooks/core/useFastEnter'
   import type { FastEnterApplication, FastEnterQuickLink } from '@/types/config'
 
@@ -99,7 +101,11 @@
    * 处理应用项点击
    * @param application 应用配置对象
    */
-  const handleApplicationClick = (application: FastEnterApplication): void => {
+  const handleApplicationClick = async (application: FastEnterApplication) => {
+    if (application.action === 'run-benchmark') {
+      const { runBenchmarkTest } = await import('@/data/benchmarkTest')
+      runBenchmarkTest()
+    }
     handleNavigate(application.routeName, application.link)
   }
 

@@ -44,6 +44,16 @@ const fastEnterConfig: FastEnterConfig = {
       enabled: true,
       order: 4,
       routeName: 'workspace'
+    },
+    {
+      name: '测试数据 / 一键测试',
+      description: '生成一批模拟样本，查看指标与图表',
+      icon: 'ri:flask-line',
+      iconColor: '#176b61',
+      enabled: true,
+      order: 5,
+      action: 'run-benchmark',
+      routeName: 'showcase-benchmarks'
     }
   ],
   // 快速链接

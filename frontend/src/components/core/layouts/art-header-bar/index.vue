@@ -45,7 +45,7 @@
 
         <!-- 快速入口 -->
         <ArtFastEnter v-if="shouldShowFastEnter && width >= headerBarFastEnterMinWidth">
-          <ArtIconButton icon="ri:function-line" class="ml-3" />
+          <button type="button" aria-label="快速入口" class="ml-3 size-8.5 flex-cc rounded text-g-600 hover:bg-hover-color"><LayoutGrid :size="19" /></button>
         </ArtFastEnter>
 
         <!-- 面包屑 -->
@@ -198,6 +198,7 @@
 </template>
 
 <script setup lang="ts">
+  import { LayoutGrid } from '@lucide/vue'
   import { useI18n } from 'vue-i18n'
   import { useRoute, useRouter } from 'vue-router'
   import { useFullscreen, useWindowSize } from '@vueuse/core'
