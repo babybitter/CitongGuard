@@ -1,18 +1,13 @@
 <!-- 登录页面 -->
 <template>
-  <div class="flex w-full h-screen">
+  <div class="login-page">
     <LoginLeftView />
 
-    <div class="relative flex-1">
+    <div class="login-content">
       <AuthTopBar />
 
       <div class="auth-right-wrap">
         <div class="form">
-          <div class="mb-4 flex items-center gap-3 md:hidden">
-            <ArtLogo :size="38" />
-            <span class="text-lg font-semibold text-g-900">{{ systemName }}</span>
-          </div>
-
           <h3 class="title">{{ $t('login.title') }}</h3>
           <p class="sub-title">{{ $t('login.subTitle') }}</p>
 
@@ -30,16 +25,32 @@
             :model="formData"
             :rules="rules"
             :key="formKey"
-            @keyup.enter="handleSubmit"
+            @submit.prevent="handleSubmit"
             style="margin-top: 24px"
           >
+            <ElFormItem>
+              <ElSelect
+                v-model="selectedRole"
+                :aria-label="$t('login.role')"
+                :disabled="pending"
+                @change="selectRole"
+              >
+                <ElOption
+                  v-for="(_, role) in roleNames"
+                  :key="role"
+                  :value="role"
+                  :label="$t('login.roles.' + role)"
+                />
+              </ElSelect>
+            </ElFormItem>
+
             <ElFormItem
               prop="loginHandle"
               :error="fieldHasError('login_handle') ? '请检查账号输入' : ''"
             >
               <ElInput
                 class="custom-height"
-                :placeholder="$t('login.placeholder.username')"
+                :placeholder="$t('login.roleAccount', { role: $t('login.roles.' + selectedRole) })"
                 v-model.trim="formData.loginHandle"
                 name="username"
                 autocomplete="username"
@@ -50,10 +61,7 @@
               />
             </ElFormItem>
 
-            <ElFormItem
-              prop="password"
-              :error="fieldHasError('password') ? '请检查密码输入' : ''"
-            >
+            <ElFormItem prop="password" :error="fieldHasError('password') ? '请检查密码输入' : ''">
               <ElInput
                 class="custom-height"
                 :placeholder="$t('login.placeholder.password')"
@@ -67,13 +75,43 @@
               />
             </ElFormItem>
 
+            <ArtDragVerify
+              ref="dragVerify"
+              v-model:value="verified"
+              :text="$t('login.slide')"
+              :success-text="$t('login.verified')"
+              background="var(--art-gray-200)"
+              text-color="var(--art-gray-700)"
+              handler-bg="var(--default-box-color)"
+              progress-bar-bg="var(--main-color)"
+              completed-bg="var(--main-color)"
+            />
+            <p v-if="verifyRequested && !verified" class="mt-1 text-xs text-danger" role="alert">{{
+              $t('login.slideRequired')
+            }}</p>
+
+            <div class="mt-5 flex items-center justify-between">
+              <ElCheckbox v-model="remember" @change="toggleRemember">{{
+                $t('login.rememberAccount')
+              }}</ElCheckbox>
+              <ElButton
+                link
+                type="primary"
+                @click="showHelp = !showHelp"
+                :aria-expanded="showHelp"
+                >{{ $t('forgetPassword.title') }}</ElButton
+              >
+            </div>
+            <p v-if="showHelp" class="mt-2 text-sm text-g-600">{{ $t('login.supportHint') }}</p>
+
             <div
               ref="errorRegion"
               tabindex="-1"
               aria-live="polite"
-              class="min-h-6 text-xs text-danger outline-none"
+              v-if="errorMessage"
+              class="mt-2 text-xs text-danger outline-none"
             >
-              <p v-if="errorMessage" role="alert" class="leading-relaxed">
+              <p role="alert" class="leading-relaxed">
                 {{ errorMessage }}
                 <span v-if="feedbackRequestId" class="ml-1 text-g-500">
                   （请求编号：{{ feedbackRequestId }}）
@@ -85,7 +123,7 @@
               <ElButton
                 class="w-full custom-height"
                 type="primary"
-                @click="handleSubmit"
+                native-type="submit"
                 :loading="pending"
                 v-ripple
               >
@@ -101,24 +139,11 @@
               </ElButton>
             </div>
 
-            <div class="my-5 flex items-center gap-3">
-              <div class="h-px flex-1 bg-g-300"></div>
-              <span class="text-xs text-g-500">或先体验科普与 AI 研判底座</span>
-              <div class="h-px flex-1 bg-g-300"></div>
-            </div>
-
-            <ElButton
-              class="w-full custom-height !ml-0"
-              plain
-              type="success"
-              @click="openShowcase"
-            >
-              <ArtSvgIcon icon="ri:sparkling-2-line" class="mr-1.5" />
-              {{ $t('login.showcaseBtnText') }}
-            </ElButton>
-
-            <p class="mt-5 text-xs leading-relaxed text-g-500">
-              {{ $t('login.supportHint') }}
+            <p class="mt-5 text-sm text-g-600">
+              {{ $t('login.guestHint') }}
+              <ElButton link type="primary" @click="openShowcase">{{
+                $t('login.guestEntry')
+              }}</ElButton>
             </p>
           </ElForm>
         </div>
@@ -132,6 +157,8 @@
   import { useI18n } from 'vue-i18n'
   import { useRoute, useRouter } from 'vue-router'
   import { ElNotification, type FormInstance, type FormRules } from 'element-plus'
+  import { roleNames } from '@/services/project-business'
+  import { useStorage } from '@vueuse/core'
   import AppConfig from '@/config'
   import { workspace } from '@/state/workspace'
   import { safeReturn } from '@/domain/navigation'
@@ -148,19 +175,48 @@
   const formRef = ref<FormInstance>()
   const errorRegion = ref<HTMLElement>()
 
-  watch(locale, () => {
-    formKey.value++
-  })
-
   const formData = reactive({
     loginHandle: '',
     password: ''
   })
 
+  type LoginRole = keyof typeof roleNames
+  type LoginPreset = { loginHandle: string; password: string }
+  declare const __LOCAL_LOGIN_PRESETS__: Partial<Record<LoginRole, LoginPreset>>
+  const remembered = useStorage<Partial<Record<LoginRole, string>>>('citong.login.accounts', {})
+  const lastRole = useStorage<LoginRole>('citong.login.role', 'INSPECTOR')
+  const selectedRole = ref<LoginRole>(
+    Object.keys(roleNames).includes(lastRole.value) ? lastRole.value : 'INSPECTOR'
+  )
+  const remember = ref(false)
+  const showHelp = ref(false)
+  const verified = ref(false)
+  const verifyRequested = ref(false)
+  const dragVerify = ref<{ reset: () => void }>()
+  watch(locale, () => {
+    verified.value = false
+    verifyRequested.value = false
+    formKey.value++
+  })
+
+  function selectRole() {
+    const preset = __LOCAL_LOGIN_PRESETS__[selectedRole.value]
+    const savedHandle = remembered.value[selectedRole.value]
+    formData.loginHandle = preset?.loginHandle ?? savedHandle ?? ''
+    formData.password = preset?.password ?? ''
+    remember.value = Boolean(savedHandle && savedHandle === formData.loginHandle)
+    dragVerify.value?.reset()
+    verifyRequested.value = false
+    formRef.value?.clearValidate()
+  }
+  selectRole()
+
+  function toggleRemember() {
+    if (!remember.value) delete remembered.value[selectedRole.value]
+  }
+
   const rules = computed<FormRules>(() => ({
-    loginHandle: [
-      { required: true, message: t('login.placeholder.username'), trigger: 'blur' }
-    ],
+    loginHandle: [{ required: true, message: t('login.placeholder.username'), trigger: 'blur' }],
     password: [{ required: true, message: t('login.placeholder.password'), trigger: 'blur' }]
   }))
 
@@ -216,6 +272,10 @@
       const valid = await formRef.value.validate()
       if (!valid) return
 
+      if (!verified.value) {
+        verifyRequested.value = true
+        return
+      }
       const credentials = {
         login_handle: formData.loginHandle.trim().toLowerCase(),
         password: formData.password
@@ -224,7 +284,17 @@
 
       const success = await workspace.login(credentials)
       credentials.password = ''
-      if (!success) return
+      dragVerify.value?.reset()
+      verifyRequested.value = false
+      if (!success) {
+        const preset = __LOCAL_LOGIN_PRESETS__[selectedRole.value]
+        if (preset && preset.loginHandle === formData.loginHandle) formData.password = preset.password
+        return
+      }
+      if (remember.value) {
+        lastRole.value = selectedRole.value
+        remembered.value[selectedRole.value] = credentials.login_handle
+      }
 
       ElNotification({
         title: t('login.success.title'),

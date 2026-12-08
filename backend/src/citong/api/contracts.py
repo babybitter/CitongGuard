@@ -15,6 +15,7 @@ from pydantic import (
 )
 
 from citong.api.storage_errors import STORAGE_ERROR_CATALOG
+from citong.modules.identity.models import ProjectRole
 
 MAX_VERSION = 9223372036854775807
 MAX_SAFE_INTEGER = 9007199254740991
@@ -129,6 +130,7 @@ NavigationKey = Literal[
 
 class CapabilitiesResponse(ResponseModel):
     project: ProjectResponse
+    role_codes: list[ProjectRole] = Field(default_factory=list, max_length=5)
     authorization_version: VersionString
     policy_version: StrictStr
     capability_policy_version: StrictStr

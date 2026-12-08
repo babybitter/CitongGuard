@@ -24,7 +24,7 @@
  * ## 持久化
  *
  * - 使用 localStorage 存储
- * - 存储键：sys-v{version}-setting
+ * - 存储键：sys-v{version}-setting-v2
  * - 支持跨版本数据迁移
  *
  * @module store/modules/setting
@@ -115,7 +115,7 @@ export const useSettingStore = defineStore(
 
     // 节日相关
     /** 节日日期 */
-    const festivalDate = ref('')
+    const festivalDate = ref(SETTING_DEFAULT_CONFIG.festivalDate)
 
     /**
      * 获取菜单主题
@@ -443,7 +443,7 @@ export const useSettingStore = defineStore(
   },
   {
     persist: {
-      key: 'setting',
+      key: 'setting-v2',
       storage: localStorage
     }
   }

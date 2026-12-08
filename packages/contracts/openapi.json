@@ -2112,6 +2112,14 @@
             "const": "required",
             "title": "Resource Action Evaluation",
             "type": "string"
+          },
+          "role_codes": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectRole"
+            },
+            "maxItems": 5,
+            "title": "Role Codes",
+            "type": "array"
           }
         },
         "required": [

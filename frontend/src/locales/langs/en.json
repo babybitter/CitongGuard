@@ -128,17 +128,32 @@
     }
   },
   "login": {
+    "role": "Project role",
+    "roleAccount": "Enter your {role} account",
+    "slide": "Drag the slider to continue",
+    "verified": "Verified",
+    "slideRequired": "Complete the slider to continue",
+    "rememberAccount": "Remember account",
+    "guestHint": "No project account?",
+    "guestEntry": "Explore the guest showcase",
+    "roles": {
+      "PROJECT_MANAGER": "Project manager",
+      "INSPECTOR": "Inspector",
+      "EXPERT": "Expert",
+      "KNOWLEDGE_MANAGER": "Knowledge manager",
+      "VIEWER": "Viewer"
+    },
     "leftView": {
       "title": "Verifiable Evidence for Every Heritage Inspection",
       "subTitle": "CitongGuard Preventive Conservation Workspace — From Field Capture to Expert Review & Long-Term Follow-up"
     },
-    "title": "Sign in to Workspace",
-    "subTitle": "Use your assigned project account to continue conservation work",
+    "title": "Welcome back",
+    "subTitle": "Sign in with your project account",
     "placeholder": {
       "username": "Enter assigned handle",
       "password": "Enter password"
     },
-    "btnText": "Sign In",
+    "btnText": "Sign in",
     "showcaseBtnText": "Open AI Diagnostic & RAG Showcase (Guest Access)",
     "supportHint": "Contact your project lead to provision an account or restore access. Self-registration is disabled by policy.",
     "success": {

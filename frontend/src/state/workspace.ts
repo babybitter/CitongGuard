@@ -75,7 +75,7 @@ export function createWorkspace(client: ApiPort) {
       state.sessionState = 'authenticated'
     } catch (error) {
       if (generation !== sessionGeneration) return
-      if (error instanceof ApiFailure && error.status === 401) invalidateSession('请登录后继续。')
+      if (error instanceof ApiFailure && error.status === 401) invalidateSession('')
       else state.sessionState = 'unavailable'
     }
   }
@@ -269,7 +269,6 @@ export function createWorkspace(client: ApiPort) {
       if (retry) logoutCsrf = (await client.session()).csrf_token
       await client.logout(logoutCsrf)
       state.sessionState = 'anonymous'
-      state.notice = '已退出工作空间。'
       logoutCsrf = ''
     } catch (error) {
       if (error instanceof ApiFailure && error.status === 401) {

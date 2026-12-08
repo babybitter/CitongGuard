@@ -12,18 +12,16 @@
     popper-style="padding: 5px 16px;"
   >
     <template #reference>
-      <img
+      <ProjectRoleAvatar
         class="size-8.5 mr-5 c-p rounded-full object-cover border border-g-300 max-sm:w-6.5 max-sm:h-6.5 max-sm:mr-[16px]"
-        src="@/assets/brand/ct-ip-master-v02.png"
         alt="刺桐智护账户"
       />
     </template>
     <template #default>
       <div class="pt-3">
         <div class="flex-c pb-1 px-0">
-          <img
+          <ProjectRoleAvatar
             class="w-10 h-10 mr-3 ml-0 overflow-hidden rounded-full object-cover float-left border border-g-300"
-            src="@/assets/brand/ct-ip-master-v02.png"
             alt="刺桐智护账户"
           />
           <div class="w-[calc(100%-60px)] h-full">
@@ -67,6 +65,7 @@
   import { useRouter } from 'vue-router'
   import { ElMessageBox } from 'element-plus'
   import { useUserStore } from '@/store/modules/user'
+  import ProjectRoleAvatar from '@/components/citong/shared/ProjectRoleAvatar.vue'
   import { workspace } from '@/state/workspace'
   import { captureDrafts } from '@/domain/capture-draft'
   import { allowWorkspaceNavigation } from '@/domain/navigation-guard'

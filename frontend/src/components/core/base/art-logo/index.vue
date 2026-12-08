@@ -3,7 +3,7 @@
   <div class="flex-cc">
     <img
       :style="logoStyle"
-      src="@/assets/brand/ct-ip-master-v02.png"
+      src="@/assets/brand/ct-roof-seal.webp"
       alt="刺桐智护"
       class="w-full h-full rounded-lg object-cover"
     />

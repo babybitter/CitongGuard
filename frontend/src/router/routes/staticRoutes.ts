@@ -11,7 +11,7 @@ export const staticRoutes: RouteRecordRaw[] = [
     path: '/login',
     name: 'login',
     component: () => import('@views/auth/login/index.vue'),
-    meta: { title: '登录工作空间', isHideTab: true }
+    meta: { title: '登录', isHideTab: true }
   },
   {
     path: '/auth/login',

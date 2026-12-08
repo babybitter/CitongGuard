@@ -6,7 +6,7 @@ import 'element-plus/es/components/button/style/css'
 import ArtStatsCard from '../../components/core/cards/art-stats-card/index.vue'
 import { workspace } from '../../state/workspace.ts'
 import { refreshWorkspace } from '@/router'
-import assistantImage from '../../assets/brand/ct-ip-master-v02.png'
+import assistantImage from '../../assets/brand/ct-roof-seal.webp'
 import PersonalWork from '../../components/citong/PersonalWork.vue'
 
 const router = useRouter()

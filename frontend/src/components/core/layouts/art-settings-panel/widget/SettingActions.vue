@@ -202,6 +202,7 @@
       )
 
       // 界面显示（直接设置类方法）
+      settingStore.showSettingGuide = config.showSettingGuide
       settingStore.setWorkTab(config.showWorkTab)
       settingStore.setShowFestivalText(config.showFestivalText)
       settingStore.setWatermarkVisible(config.watermarkVisible)

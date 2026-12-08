@@ -744,6 +744,7 @@ class Authorization:
                 "policy_version": project.policy_version,
                 "capability_policy_version": POLICY_VERSION,
                 "evaluated_at": now.isoformat(),
+                "role_codes": sorted(roles),
                 "navigation_keys": keys,
                 "allowed_project_actions": ["project.read"],
                 "resource_action_evaluation": "required",

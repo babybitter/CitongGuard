@@ -3033,6 +3033,7 @@ export interface components {
             policy_version: string;
             project: components["schemas"]["ProjectResponse"];
             resource_action_evaluation: "required";
+            role_codes?: components["schemas"]["ProjectRole"][];
         };
         CaptureMetadata: {
             authorization_reference: string;

@@ -34,7 +34,8 @@ export const setPageTitle = (to: RouteLocationNormalized): void => {
   const { title } = to.meta
   if (title) {
     setTimeout(() => {
-      document.title = `${formatMenuTitle(String(title))} - ${AppConfig.systemInfo.name}`
+      const separator = to.name === 'login' ? '-' : ' - '
+      document.title = `${formatMenuTitle(String(title))}${separator}${AppConfig.systemInfo.name}`
     }, 150)
   }
 }

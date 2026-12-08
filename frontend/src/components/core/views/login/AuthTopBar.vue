@@ -1,11 +1,11 @@
 <!-- 授权页右上角组件 -->
 <template>
   <div
-    class="absolute w-full flex-cb top-4.5 z-10 flex-c !justify-end max-[1180px]:!justify-between"
+    class="absolute w-full flex-cb top-4.5 z-10 flex-c !justify-end max-[1180px]:!justify-between max-[1180px]:top-3"
   >
-    <div class="flex-cc !hidden max-[1180px]:!flex ml-2 max-sm:ml-6">
-      <ArtLogo class="icon" size="46" />
-      <h1 class="text-xl ont-mediumf ml-2">{{ AppConfig.systemInfo.name }}</h1>
+    <div class="flex-cc !hidden max-[1180px]:!flex ml-2 max-sm:ml-3">
+      <ArtLogo class="icon" size="52" />
+      <h1 class="text-2xl font-normal ml-2">{{ AppConfig.systemInfo.name }}</h1>
     </div>
 
     <div class="flex-cc gap-1.5 mr-2 max-sm:mr-5">
@@ -21,12 +21,11 @@
             :style="{ background: color, '--index': index }"
             @click="changeThemeColor(color)"
           >
-            <ArtSvgIcon v-if="color === systemThemeColor" icon="ri:check-fill" class="text-white" />
+            <Check v-if="color === systemThemeColor" :size="14" class="text-white" />
           </div>
         </div>
         <div class="btn palette-btn relative z-[2] h-8 w-8 c-p flex-cc tad-300">
-          <ArtSvgIcon
-            icon="ri:palette-line"
+          <Palette :size="20"
             class="text-xl text-g-800 transition-colors duration-300"
           />
         </div>
@@ -37,8 +36,7 @@
         popper-class="langDropDownStyle"
       >
         <div class="btn language-btn h-8 w-8 c-p flex-cc tad-300">
-          <ArtSvgIcon
-            icon="ri:translate-2"
+          <Languages :size="19"
             class="text-[19px] text-g-800 transition-colors duration-300"
           />
         </div>
@@ -50,7 +48,7 @@
                 :class="{ 'is-selected': locale === lang.value }"
               >
                 <span class="menu-txt">{{ lang.label }}</span>
-                <ArtSvgIcon icon="ri:check-fill" class="text-base" v-if="locale === lang.value" />
+                <Check :size="16" class="text-base" v-if="locale === lang.value" />
               </ElDropdownItem>
             </div>
           </ElDropdownMenu>
@@ -61,8 +59,7 @@
         class="btn theme-btn h-8 w-8 c-p flex-cc tad-300"
         @click="themeAnimation"
       >
-        <ArtSvgIcon
-          :icon="isDark ? 'ri:sun-fill' : 'ri:moon-line'"
+        <component :is="isDark ? Sun : Moon" :size="20"
           class="text-xl text-g-800 transition-colors duration-300"
         />
       </div>
@@ -71,6 +68,7 @@
 </template>
 
 <script setup lang="ts">
+  import { Check, Palette, Languages, Moon, Sun } from '@lucide/vue'
   import { useI18n } from 'vue-i18n'
   import { useSettingStore } from '@/store/modules/setting'
   import { useUserStore } from '@/store/modules/user'
@@ -143,7 +141,7 @@
     box-shadow: none;
   }
 
-  .color-picker-expandable:hover .palette-btn :deep(.art-svg-icon) {
+  .color-picker-expandable:hover .palette-btn :deep(svg) {
     color: v-bind(color);
   }
 </style>

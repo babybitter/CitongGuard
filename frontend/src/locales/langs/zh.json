@@ -128,17 +128,32 @@
     }
   },
   "login": {
+    "role": "项目角色",
+    "roleAccount": "请输入{role}账号",
+    "slide": "按住滑块拖动",
+    "verified": "验证通过",
+    "slideRequired": "请先完成滑块验证",
+    "rememberAccount": "记住账号",
+    "guestHint": "没有项目账号？",
+    "guestEntry": "进入访客演示台",
+    "roles": {
+      "PROJECT_MANAGER": "项目经理",
+      "INSPECTOR": "巡检员",
+      "EXPERT": "专家",
+      "KNOWLEDGE_MANAGER": "知识管理员",
+      "VIEWER": "查看者"
+    },
     "leftView": {
       "title": "让每次巡检留下可复核的依据",
       "subTitle": "砖石古建预防性保护平台 · 从现场取证到专家复核、标准引证与长周期跟踪"
     },
-    "title": "登录工作空间",
-    "subTitle": "请使用已分配的项目账号与密码继续工作",
+    "title": "欢迎回来",
+    "subTitle": "输入您的账号和密码登录",
     "placeholder": {
       "username": "请输入登录账号（如 inspector01）",
       "password": "请输入登录密码"
     },
-    "btnText": "登录工作空间",
+    "btnText": "登录",
     "showcaseBtnText": "进入 AI 多模态研判与科普演示台（无需登录）",
     "supportHint": "如需开通账号或恢复项目访问权限，请联系项目负责人。平台遵循最小权限与可复核档案准则，不提供自助注册。",
     "success": {

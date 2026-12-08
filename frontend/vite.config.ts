@@ -1,4 +1,4 @@
-import { defineConfig, loadEnv } from 'vite'
+import { defineConfig, loadEnv, type ConfigEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import path from 'path'
 import { fileURLToPath } from 'url'
@@ -18,7 +18,7 @@ function validateApiTarget(rawTarget: string) {
   return rawTarget
 }
 
-export default ({ mode }: { mode: string }) => {
+export default ({ command, mode }: ConfigEnv) => {
   const root = process.cwd()
   const viteEnv = loadEnv(mode, root)
   const citongEnv = loadEnv(mode, root, 'CITONG_')
@@ -27,9 +27,16 @@ export default ({ mode }: { mode: string }) => {
     citongEnv.CITONG_API_TARGET || VITE_API_PROXY_URL || 'http://127.0.0.1:8000'
   )
 
+  const localLoginPresets =
+    command === 'serve' && mode === 'development' &&
+    ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(apiTarget).hostname)
+      ? citongEnv.CITONG_LOCAL_LOGIN_PRESETS
+      : undefined
+
   return defineConfig({
     define: {
-      __APP_VERSION__: JSON.stringify(VITE_VERSION)
+      __APP_VERSION__: JSON.stringify(VITE_VERSION),
+      __LOCAL_LOGIN_PRESETS__: JSON.stringify(JSON.parse(localLoginPresets || '{}'))
     },
     base: VITE_BASE_URL,
     server: {

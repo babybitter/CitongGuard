@@ -1,4 +1,4 @@
-export const CONTRACT_SHA256 = '5a1af439f75e20a2c9cb87edde83a76e9757c6054daffd986e5549195028f780'
+export const CONTRACT_SHA256 = 'ad040b6adc5b3c62259f65acd203465446726e54a369630390447cb74a956e43'
 export const ERROR_CATALOG = {
   ACCOUNT_LAST_ADMIN_REJECTED: {
     http_status: 409,
@@ -642,6 +642,13 @@ export const ERROR_FIELDS = [
   'row_number',
   'data',
   'version'
+] as const
+export const PROJECT_ROLES = [
+  'PROJECT_MANAGER',
+  'INSPECTOR',
+  'EXPERT',
+  'KNOWLEDGE_MANAGER',
+  'VIEWER'
 ] as const
 export const NAVIGATION_KEYS = [
   'home',

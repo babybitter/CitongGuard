@@ -30,17 +30,29 @@
     <div
       class="dv_handler dv_handler_bg"
       :class="{ goFirst: isOk }"
+      role="slider"
+      tabindex="0"
+      :aria-label="text"
+      :aria-valuenow="value ? 1 : 0"
+      aria-valuemin="0"
+      aria-valuemax="1"
+      @keydown.right.prevent="finishWithKeyboard"
+      @keydown.end.prevent="finishWithKeyboard"
       @mousedown="dragStart"
       @touchstart="dragStart"
       ref="handler"
       :style="handlerStyle"
     >
-      <ArtSvgIcon :icon="value ? successIcon : handlerIcon" class="text-g-600"></ArtSvgIcon>
+      <Check v-if="value && !successIcon" :size="16" class="text-theme" />
+      <ChevronsRight v-else-if="!value && !handlerIcon" :size="16" class="text-g-600" />
+      <ArtSvgIcon v-else :icon="value ? successIcon : handlerIcon" class="text-g-600" />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+  import { ChevronsRight, Check } from '@lucide/vue'
+
   defineOptions({ name: 'ArtDragVerify' })
 
   // 事件定义
@@ -92,8 +104,6 @@
     completedBg: '#57D187',
     circle: false,
     radius: 'calc(var(--custom-radius) / 3 + 2px)',
-    handlerIcon: 'solar:double-alt-arrow-right-linear',
-    successIcon: 'ri:check-fill',
     handlerBg: '#fff',
     textSize: '13px',
     textColor: '#333'
@@ -121,36 +131,6 @@
   const messageRef = ref()
   const handler = ref()
   const progressBar = ref()
-
-  // 触摸事件变量 - 用于禁止页面滑动
-  let startX: number, startY: number, moveX: number, moveY: number
-
-  /**
-   * 触摸开始事件处理
-   * @param e 触摸事件对象
-   */
-  const onTouchStart = (e: any) => {
-    startX = e.targetTouches[0].pageX
-    startY = e.targetTouches[0].pageY
-  }
-
-  /**
-   * 触摸移动事件处理 - 判断是否为横向滑动，如果是则阻止默认行为
-   * @param e 触摸事件对象
-   */
-  const onTouchMove = (e: any) => {
-    moveX = e.targetTouches[0].pageX
-    moveY = e.targetTouches[0].pageY
-
-    // 如果横向移动距离大于纵向移动距离，阻止默认行为（防止页面滑动）
-    if (Math.abs(moveX - startX) > Math.abs(moveY - startY)) {
-      e.preventDefault()
-    }
-  }
-
-  // 全局事件监听器添加
-  document.addEventListener('touchstart', onTouchStart)
-  document.addEventListener('touchmove', onTouchMove, { passive: false })
 
   // 获取数值形式的宽度
   const getNumericWidth = (): number => {
@@ -181,15 +161,6 @@
       dragVerify.value?.style.setProperty('--pwidth', -Math.floor(numericWidth / 2) + 'px')
     })
 
-    // 重复添加事件监听器（确保事件绑定）
-    document.addEventListener('touchstart', onTouchStart)
-    document.addEventListener('touchmove', onTouchMove, { passive: false })
-  })
-
-  // 组件卸载前清理事件监听器
-  onBeforeUnmount(() => {
-    document.removeEventListener('touchstart', onTouchStart)
-    document.removeEventListener('touchmove', onTouchMove)
   })
 
   // 滑块样式计算
@@ -308,6 +279,13 @@
     emit('passCallback')
   }
 
+  function finishWithKeyboard() {
+    if (props.value) return
+    handler.value.style.left = getNumericWidth() - props.height + 'px'
+    progressBar.value.style.width = '100%'
+    passVerify()
+  }
+
   /**
    * 重置验证状态函数
    */
@@ -349,6 +327,7 @@
       align-items: center;
       justify-content: center;
       cursor: move;
+      touch-action: none;
 
       i {
         padding-left: 0;

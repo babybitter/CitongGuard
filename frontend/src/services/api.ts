@@ -9,7 +9,7 @@ import type {
 } from './contracts.ts'
 
 import { ApiFailure, UUID, createTransport } from './transport.ts'
-import { NAVIGATION_KEYS, PROJECT_ACTIONS } from './contract-runtime.ts'
+import { NAVIGATION_KEYS, PROJECT_ACTIONS, PROJECT_ROLES } from './contract-runtime.ts'
 export { ApiFailure, UUID } from './transport.ts'
 
 function record(value: unknown): Record<string, unknown> {
@@ -115,6 +115,7 @@ export function parseCapabilities(value: unknown, requestedId: string): Capabili
     throw new ApiFailure(0, 'invalid-response')
   return {
     project: scope,
+    role_codes: choices(item.role_codes ?? [], PROJECT_ROLES),
     authorization_version: version,
     policy_version: string(item.policy_version, 128),
     capability_policy_version: string(item.capability_policy_version, 128),

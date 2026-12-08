@@ -18,6 +18,7 @@ const output = await prettier.format(
   `export const CONTRACT_SHA256 = '${createHash('sha256').update(source).digest('hex')}'
 export const ERROR_CATALOG = ${JSON.stringify(catalog)} as const
 export const ERROR_FIELDS = ${JSON.stringify(fields)} as const
+export const PROJECT_ROLES = ${JSON.stringify(schemas.ProjectRole.enum)} as const
 export const NAVIGATION_KEYS = ${JSON.stringify(navigation)} as const
 export const PROJECT_ACTIONS = ${JSON.stringify(actions)} as const
 `,

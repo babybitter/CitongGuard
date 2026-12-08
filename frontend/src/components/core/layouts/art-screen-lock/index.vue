@@ -21,7 +21,7 @@
     <div v-if="!isLock">
       <ElDialog v-model="visible" :width="370" :show-close="false" @open="handleDialogOpen">
         <div class="flex-c flex-col">
-          <img class="w-16 h-16 rounded-full object-cover" src="@/assets/brand/ct-ip-master-v02.png" alt="用户头像" />
+          <ProjectRoleAvatar class="w-16 h-16 rounded-full object-cover" alt="用户头像" />
           <div class="mt-7.5 mb-3.5 text-base font-medium">{{ userInfo.userName }}</div>
           <ElForm
             ref="formRef"
@@ -59,7 +59,7 @@
     <!-- 解锁界面 -->
     <div v-else class="unlock-content">
       <div class="flex-c flex-col w-80">
-        <img class="w-16 h-16 mt-5 rounded-full object-cover" src="@/assets/brand/ct-ip-master-v02.png" alt="用户头像" />
+        <ProjectRoleAvatar class="w-16 h-16 mt-5 rounded-full object-cover" alt="用户头像" />
         <div class="mt-3 mb-3.5 text-base font-medium">
           {{ userInfo.userName }}
         </div>
@@ -107,6 +107,7 @@
 </template>
 
 <script setup lang="ts">
+  import ProjectRoleAvatar from '@/components/citong/shared/ProjectRoleAvatar.vue'
   import { Lock, Unlock } from '@element-plus/icons-vue'
   import type { FormInstance, FormRules } from 'element-plus'
   import { useI18n } from 'vue-i18n'
