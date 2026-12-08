@@ -11,6 +11,7 @@
   "scripts": {
     "contracts:generate": "node scripts/generate-contract-runtime.mjs",
     "contracts:check": "node scripts/generate-contract-runtime.mjs --check",
+    "test:menus": "tsx --test scripts/test-project-menus.ts",
     "components:check": "node scripts/check-components.mjs",
     "dev": "vite --host 127.0.0.1",
     "typecheck": "pnpm contracts:check && vue-tsc --noEmit",

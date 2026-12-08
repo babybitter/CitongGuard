@@ -5,7 +5,7 @@ import type { SpatialPoint } from '../../../services/spatial.ts'
 import { createCursorPager } from '../../../domain/async-resource.ts'
 import { createSpatialDirectory } from '../../../domain/spatial-directory.ts'
 import { ApiFailure, failureFeedback } from '../../../services/transport.ts'
-const props = defineProps<{ project: string }>()
+const props = defineProps<{ project: string; showIssues: boolean }>()
 const open = ref(false),
   archiveOnly = ref(false),
   selected = ref(''),
@@ -178,7 +178,7 @@ onBeforeUnmount(() => {
           >点位档案</RouterLink
         >
         <RouterLink
-          v-if="focus.component"
+          v-if="focus.component && showIssues"
           :to="{
             name: 'component-conditions',
             params: { projectId: project, componentId: focus.component },

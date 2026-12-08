@@ -7,6 +7,8 @@
  */
 import { RouteLocationNormalized, RouteRecordRaw, type Router } from 'vue-router'
 import AppConfig from '@/config'
+import { workspace } from '@/state/workspace'
+import { pageTitles } from '@/domain/page-titles'
 import NProgress from 'nprogress'
 import 'nprogress/nprogress.css'
 import i18n, { $t } from '@/locales'
@@ -65,6 +67,10 @@ export const formatMenuTitle = (title: string): string => {
 export function formatSavedPageTitle(router: Router, path: string, savedTitle: string): string {
   if (path?.startsWith('/')) {
     const route = router.resolve(path)
+    const scope = workspace.state.capabilities
+    if (route.name === 'project-models' && scope?.project.id === route.params.projectId) {
+      return scope?.role_codes?.includes('PROJECT_MANAGER') ? pageTitles.models : pageTitles.modelInfo
+    }
     if (route.name !== 'not-found' && typeof route.meta.title === 'string') {
       return formatMenuTitle(route.meta.title)
     }

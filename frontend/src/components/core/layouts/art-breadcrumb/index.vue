@@ -87,9 +87,9 @@
     item.path === '/outside' && !!item.meta?.isIframe
 
   // 辅助函数：创建面包屑项目
-  const createBreadcrumbItem = (route: RouteLocationMatched): BreadcrumbItem => ({
-    path: route.path,
-    meta: route.meta
+  const createBreadcrumbItem = (item: RouteLocationMatched): BreadcrumbItem => ({
+    path: item.path,
+    meta: item.name === route.name ? route.meta : item.meta
   })
 
   // 辅助函数：判断是否为首页

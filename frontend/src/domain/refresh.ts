@@ -23,12 +23,13 @@ export function createWorkspaceRefresh(options: {
     const current = () => revision === options.getRevision() && route === options.getRoute()
     const { workspace } = options
     const status = () => workspace.state.sessionState
-    const id = route.params.projectId
+    const showcase = String(route.name).startsWith('showcase-')
+    const id = showcase ? workspace.state.capabilities?.project.id : route.params.projectId
     const projectId = typeof id === 'string' && UUID.test(id) ? id.toLowerCase() : null
     const background = status() === 'authenticated'
     if (background) await workspace.revalidate(projectId)
     else await workspace.checkSession()
-    if (!current()) return
+    if (!current() || showcase) return
     if (status() === 'anonymous') {
       await options.replace({ name: 'login', query: returnQuery(id, route.name, route.params) })
       return

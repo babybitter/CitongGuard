@@ -27,9 +27,7 @@
             >
               <div
                 :class="{
-                  'is-active': menu.meta.isFirstLevel
-                    ? menu.path === route.path
-                    : menu.path === firstLevelMenuPath
+                  'is-active': menu.path === currentSection?.path
                 }"
                 :style="{
                   height: dualMenuShowText ? '60px' : '46px'
@@ -179,13 +177,17 @@
   const isMobileScreen = computed(() => width.value < MOBILE_BREAKPOINT)
 
   // 路由相关
-  const firstLevelMenuPath = computed(() => route.matched[0]?.path)
   const routerPath = computed(() => String(route.meta.activePath || route.path))
 
   // 菜单数据
   const firstLevelMenus = computed(() => {
     return useMenuStore().menuList.filter((menu) => !menu.meta.isHide)
   })
+
+  const currentSection = computed(() =>
+    firstLevelMenus.value.find(item => item.path === routerPath.value ||
+      item.children?.some(child => child.path === routerPath.value))
+  )
 
   const menuList = computed(() => {
     const menuStore = useMenuStore()
@@ -207,9 +209,7 @@
     }
 
     // 返回当前顶级路径对应的子菜单
-    const currentTopPath = `/${route.path.split('/')[1]}`
-    const currentMenu = allMenus.find((menu) => menu.path === currentTopPath)
-    return currentMenu?.children ?? []
+    return currentSection.value?.children ?? []
   })
 
   // 双列菜单收起时的滚动条样式

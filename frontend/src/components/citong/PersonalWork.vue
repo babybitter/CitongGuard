@@ -1,12 +1,16 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { readWork, readNotices, acknowledge, buckets } from '../../services/personal.ts'
 import type { WorkBucket } from '../../services/personal.ts'
 import { createLatestResource } from '../../domain/async-resource.ts'
 import { failureFeedback } from '../../services/transport.ts'
 import ProjectAnnouncements from './ProjectAnnouncements.vue'
 import InspectionStatistics from './InspectionStatistics.vue'
-const props = defineProps<{ project: string; csrf: string | null }>()
+const props = defineProps<{ project: string; csrf: string | null; roles: string[] }>()
+const visibleBuckets = computed(() => {
+  if (!props.roles.some(role => ['PROJECT_MANAGER', 'EXPERT', 'INSPECTOR'].includes(role))) return []
+  return buckets.filter(bucket => bucket !== 'expert_review' || props.roles.includes('EXPERT'))
+})
 const work = createLatestResource<Awaited<ReturnType<typeof readWork>>>()
 const notices = createLatestResource<Awaited<ReturnType<typeof readNotices>>>()
 const active = ref<WorkBucket>('inspection'),
@@ -73,7 +77,9 @@ function target(kind: string, id: string) {
   return { path: `/projects/${props.project}/followups/${id}` }
 }
 const time = (v: string) => new Date(v).toLocaleString('zh-CN', { hour12: false })
-onMounted(() => view('inspection'))
+onMounted(() => {
+  if (visibleBuckets.value.length) void view(props.roles.includes('EXPERT') ? 'expert_review' : 'inspection')
+})
 onBeforeUnmount(() => {
   work.dispose()
   notices.dispose()
@@ -82,7 +88,7 @@ onBeforeUnmount(() => {
 </script>
 <template>
   <section class="personal-work" aria-labelledby="personal-heading">
-    <h2 id="personal-heading">我的待办</h2>
+    <h2 id="personal-heading">{{ visibleBuckets.length ? '我的待办' : '项目信息' }}</h2>
     <p v-if="work.state.pending" role="status">正在读取待办…</p>
     <p v-else-if="work.state.error" role="alert">
       {{ failureFeedback(work.state.error).message }} <button @click="view(active)">重试</button>
@@ -90,7 +96,7 @@ onBeforeUnmount(() => {
     <template v-if="work.state.data">
       <p v-if="work.state.data.excluded">此项目为演示资料，已从业务指标中排除。</p>
       <div class="work-metrics">
-        <button v-for="b in buckets" :key="b" :aria-pressed="active === b" @click="view(b)">
+        <button v-for="b in visibleBuckets" :key="b" :aria-pressed="active === b" @click="view(b)">
           {{ names[b] }} <strong>{{ work.state.data.totals[b] }}</strong>
         </button>
       </div>

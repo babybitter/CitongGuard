@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProjectSectionNav from '../../components/citong/ProjectSectionNav.vue'
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { workspace } from '../../state/workspace.ts'
@@ -306,11 +307,7 @@ onBeforeUnmount(() => {
     <header>
       <h1>{{ route.meta.title }}</h1>
       <p>查看每项工作的办理顺序、负责人和所需证据。规范发布后，可按该版本创建执行记录。</p>
-      <RouterLink
-        v-if="scope && !busy"
-        :to="{ name: 'sop-instances', params: { projectId: project } }"
-        >查看工作执行记录</RouterLink
-      >
+      <ProjectSectionNav v-if="scope" section="sop" />
       <RouterLink v-if="target" :to="link()">返回规范列表</RouterLink>
     </header>
     <p v-if="!scope" role="status">当前项目未开放工作规范。</p>

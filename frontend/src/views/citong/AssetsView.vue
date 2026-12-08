@@ -32,6 +32,7 @@ import CapabilityState from '../../components/citong/shared/CapabilityState.vue'
 import StatusTag from '../../components/citong/shared/StatusTag.vue'
 import AssetEditor from '../../components/citong/assets/AssetEditor.vue'
 import AssetImportForm from '../../components/citong/assets/AssetImportForm.vue'
+import { canReadIssues } from '../../domain/project-menus'
 import SpatialDirectory from '../../components/citong/assets/SpatialDirectory.vue'
 import { extensions } from '../../domain/optional-extensions.ts'
 import ArchiveSpatialReference from '../../components/citong/assets/ArchiveSpatialReference.vue'
@@ -376,6 +377,7 @@ async function history() {
     />
     <template v-else>
       <SpatialDirectory
+        :show-issues="canReadIssues(workspace.state.capabilities)"
         v-if="extensions.spatial && scope && !selected && !panel && !workspace.state.revalidating"
         :key="scopeKey"
         :project="scope.projectId"

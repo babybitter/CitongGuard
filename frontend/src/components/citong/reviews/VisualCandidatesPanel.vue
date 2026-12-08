@@ -8,6 +8,7 @@ const props = defineProps<{
   file: string
   csrf: string
   writable: boolean
+  inspectionMode?: boolean
 }>()
 const emit = defineEmits<{ adopt: [note: string] }>()
 const page = shallowRef<Awaited<ReturnType<typeof visionApi.read>> | null>(null)
@@ -112,7 +113,7 @@ function adopt(item: VisualCandidate) {
     <h4>AI 图片分析</h4>
     <button type="button" :disabled="busy" @click="refresh()">查看分析结果和进度</button>
     <span v-if="busy" role="status">读取中…</span>
-    <p v-if="error" role="alert">{{ error }} 可继续填写人工复核意见。</p>
+    <p v-if="error" role="alert">{{ error }} {{ inspectionMode ? '可继续填写现场观察记录。' : '可继续填写人工复核意见。' }}</p>
     <template v-if="page">
       <p v-if="!page.items.length && !page.runs.length">这张照片暂无可查看的分析结果。</p>
       <p v-for="r in page.runs" :key="r.id">
@@ -157,7 +158,7 @@ function adopt(item: VisualCandidate) {
             >查看依据 v{{ c.version }} · 片段 {{ c.ordinal }}</RouterLink
           >
         </template>
-        <button v-if="writable" type="button" :disabled="busy" @click="adopt(i)">
+        <button v-if="writable && !inspectionMode" type="button" :disabled="busy" @click="adopt(i)">
           填入复核意见草稿
         </button>
       </article>

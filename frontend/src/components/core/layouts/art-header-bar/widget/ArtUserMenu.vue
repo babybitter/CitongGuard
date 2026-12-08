@@ -6,16 +6,15 @@
     :width="248"
     :hide-after="0"
     :offset="10"
-    trigger="hover"
+    trigger="click"
     :show-arrow="false"
     popper-class="user-menu-popover"
     popper-style="padding: 5px 16px;"
   >
     <template #reference>
-      <ProjectRoleAvatar
-        class="size-8.5 mr-5 c-p rounded-full object-cover border border-g-300 max-sm:w-6.5 max-sm:h-6.5 max-sm:mr-[16px]"
-        alt="刺桐智护账户"
-      />
+      <button type="button" aria-label="个人账户" class="mr-3 flex-c rounded-full">
+        <ProjectRoleAvatar class="size-8.5 rounded-full object-cover border border-g-300 max-sm:size-7" alt="" />
+      </button>
     </template>
     <template #default>
       <div class="pt-3">
@@ -32,18 +31,6 @@
           </div>
         </div>
         <ul class="py-4 mt-3 border-t border-g-300/80">
-          <li class="btn-item" @click="goPage('/showcase/inspect')">
-            <ArtSvgIcon icon="ri:scan-2-line" />
-            <span>{{ pageTitles.inspectDemo }}</span>
-          </li>
-          <li class="btn-item" @click="goPage('/showcase/rag-kb')">
-            <ArtSvgIcon icon="ri:database-2-line" />
-            <span>{{ pageTitles.knowledgeLookup }}</span>
-          </li>
-          <li class="btn-item" @click="goPage('/showcase/benchmarks')">
-            <ArtSvgIcon icon="ri:bar-chart-box-line" />
-            <span>{{ pageTitles.benchmarks }}</span>
-          </li>
           <li v-if="isAuthenticated" class="btn-item" @click="lockScreen()">
             <ArtSvgIcon icon="ri:lock-line" />
             <span>{{ $t('topBar.user.lockScreen') }}</span>
@@ -60,7 +47,7 @@
 </template>
 
 <script setup lang="ts">
-  import { pageTitles } from '@/domain/page-titles'
+  import { roleNames } from '@/services/project-business'
   import { computed, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { useRouter } from 'vue-router'
@@ -86,16 +73,9 @@
   const roleSubtitle = computed(() => {
     if (!isAuthenticated.value) return '可使用公开的 AI 工具与评测'
     const projectName = workspace.state.capabilities?.project.name
-    const navCount = workspace.state.capabilities?.navigation_keys.length
-    return projectName
-      ? `${projectName} · 已开放 ${navCount ?? 0} 项项目功能`
-      : '已登录刺桐智护工作空间'
+    const roles = workspace.state.capabilities?.role_codes?.map(role => roleNames[role]).join('、')
+    return [projectName, roles].filter(Boolean).join(' · ') || '已登录刺桐智护工作空间'
   })
-
-  const goPage = (path: string): void => {
-    closeUserMenu()
-    router.push(path)
-  }
 
   const goLogin = (): void => {
     closeUserMenu()

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProjectSectionNav from '../../components/citong/ProjectSectionNav.vue'
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { workspace } from '../../state/workspace.ts'
@@ -41,6 +42,7 @@ const hits = shallowRef<Citation[]>([]),
   query = ref(''),
   material = ref(''),
   searched = ref(false),
+  indexVersion = ref(''),
   basis = ref(''),
   canImport = ref(false),
   cursor = ref<string | null>(null),
@@ -165,6 +167,7 @@ async function search() {
     const result = await knowledgeApi.search(p.value, text, filter, s)
     if (!s.aborted && query.value.trim() === text && material.value.trim() === filter) {
       hits.value = result.items
+      indexVersion.value = result.index_version
       searched.value = true
     }
   })
@@ -253,6 +256,7 @@ const date = (t: string) => new Date(t).toLocaleString('zh-CN')
 <template>
   <section class="ct-ui knowledge">
     <h1>{{ route.meta.title }}</h1>
+    <ProjectSectionNav v-if="scope" section="knowledge" />
     <p v-if="d">核对这版资料的原文、出处和适用范围。</p>
     <p v-else>输入关键词查找项目已生效的资料和原文出处。有相应权限的成员可导入、审核和发布资料。</p>
     <p v-if="notice" role="alert">
@@ -276,6 +280,7 @@ const date = (t: string) => new Date(t).toLocaleString('zh-CN')
       />
       <template v-else-if="!d"
         ><form @submit.prevent="search">
+          <h2 v-if="ws.capabilities?.role_codes?.includes('KNOWLEDGE_MANAGER')">检索测试</h2>
           <label>搜索已生效资料<input v-model="query" placeholder="例如：石墙裂缝" type="search" maxlength="200" required /></label
           ><label
             >材质范围<input v-model="material" maxlength="200" placeholder="可选，如红砖" /></label
@@ -284,6 +289,9 @@ const date = (t: string) => new Date(t).toLocaleString('zh-CN')
             查找复核依据
           </button>
         </form>
+        <p v-if="searched && ws.capabilities?.role_codes?.includes('KNOWLEDGE_MANAGER')" role="status">
+          检索索引 {{ indexVersion }} · 本次返回 {{ hits.length }} 个匹配片段
+        </p>
         <section v-if="assistance" aria-label="复核参考">
           <h2>
             {{ assistance.disposition === 'expert_review' ? '需要专家核对' : '可供核对的来源' }}

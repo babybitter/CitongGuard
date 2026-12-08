@@ -1,4 +1,5 @@
 import type { Router } from 'vue-router'
+import { pageTitles } from '../../domain/page-titles'
 import NProgress from 'nprogress'
 import { useSettingStore } from '@/store/modules/setting'
 import { useUserStore } from '@/store/modules/user'
@@ -8,6 +9,7 @@ import { workspace } from '@/state/workspace.ts'
 import { returnQuery, safeReturn } from '@/domain/navigation.ts'
 import { UUID, versionString } from '@/services/api.ts'
 import { allowWorkspaceNavigation } from '@/domain/navigation-guard.ts'
+import { projectMenus } from '../../domain/project-menus'
 import { resolveActiveMenuPath, syncCitongMenus } from '../citongMenus'
 
 let navigationRevision = 0
@@ -32,7 +34,7 @@ export function setupBeforeEachGuard(router: Router): void {
     pendingRoute = undefined
   })
 
-  router.beforeEach(async (to) => {
+  router.beforeEach(async (to, from) => {
     const settingStore = useSettingStore()
     if (settingStore.showNprogress) {
       NProgress.start()
@@ -103,8 +105,12 @@ export function setupBeforeEachGuard(router: Router): void {
       return true
     }
 
-    if (Object.keys(to.query).length || to.hash) {
-      return { name: to.name as string, params: to.params, replace: true }
+    const query: Record<string, string> = {}
+    if (['project-reports', 'report-detail', 'report-version'].includes(String(to.name))
+      && to.query.published === '1') query.published = '1'
+    if (to.name === 'project-inspections' && to.query.state === 'submitted') query.state = 'submitted'
+    if (Object.keys(to.query).length !== Object.keys(query).length || to.hash) {
+      return { name: to.name as string, params: to.params, query, replace: true }
     }
 
     const id = to.params.projectId
@@ -223,6 +229,17 @@ export function setupBeforeEachGuard(router: Router): void {
     to.meta.activePath = resolveActiveMenuPath(to.name, id, to.path)
     syncCitongMenus()
     if (workspace.state.context === 'ready') {
+      const scope = workspace.state.capabilities
+      if (scope && (to.name === 'project-home' || (from.params.projectId && from.params.projectId !== id))) {
+        const sections = projectMenus(scope)
+        const leaves = sections.flatMap(section => section.children ?? [section])
+        if (leaves[0] && !leaves.some(item => item.path === to.meta.activePath)) {
+          return { path: leaves[0].path, replace: true }
+        }
+      }
+      if (to.name === 'project-models' && !scope?.role_codes?.includes('PROJECT_MANAGER')) {
+        to.meta.title = pageTitles.modelInfo
+      }
       setWorktab(to)
     }
     setPageTitle(to)

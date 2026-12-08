@@ -33,6 +33,8 @@ import CapabilityState from '../../components/citong/shared/CapabilityState.vue'
 import CapturePanel from '../../components/citong/shared/CapturePanel.vue'
 import FormField from '../../components/citong/shared/FormField.vue'
 import StatusTag from '../../components/citong/shared/StatusTag.vue'
+import InspectionAssignment from '../../components/citong/inspections/InspectionAssignment.vue'
+import { canReadIssues } from '../../domain/project-menus'
 import ManualInspectionWorkbench from '../../components/citong/inspections/ManualInspectionWorkbench.vue'
 import LocalDictation from '../../components/citong/inspections/LocalDictation.vue'
 import { extensions } from '../../domain/optional-extensions.ts'
@@ -65,8 +67,14 @@ const detail = createLatestResource<{
   plan: InspectionPlan
   points: Asset[]
 }>()
-const assigneeFilter = ref('mine'),
-  stateFilter = ref('all')
+const isManager = computed(() => workspace.state.capabilities?.role_codes?.includes('PROJECT_MANAGER'))
+const assigneeFilter = ref(workspace.state.capabilities?.role_codes?.includes('INSPECTOR') && route.query.state !== 'submitted' ? 'mine' : 'all')
+const stateFilter = ref(route.query.state === 'submitted' ? 'submitted' : 'all')
+watch(() => route.query.state, value => {
+  stateFilter.value = value === 'submitted' ? 'submitted' : 'all'
+  if (value === 'submitted') assigneeFilter.value = 'all'
+})
+const assignment = ref<InstanceType<typeof InspectionAssignment> | null>(null)
 const visible = computed(
   () =>
     pager.state.data?.items.filter(
@@ -85,6 +93,7 @@ const isDetail = computed(() => typeof route.params.inspectionId === 'string')
 const canCapture = computed(
   () =>
     !!scope.value &&
+    canReadIssues(workspace.state.capabilities) &&
     !!point.value &&
     !!execution.value &&
     detail.state.status === 'ready' &&
@@ -336,6 +345,7 @@ watch(
 )
 function guard() {
   if (!scope.value) return true
+  if (assignment.value && !assignment.value.allowLeave()) return false
   if (workbench.value && !workbench.value.guard()) return false
   if (busy.value) {
     notice.value = '正在处理图片，请等待结果或停止当前请求后再离开。'
@@ -350,7 +360,7 @@ function guard() {
 }
 const unregister = registerNavigationGuard(
   guard,
-  () => dirty.value || busy.value || !!workbench.value?.dirty || !!workbench.value?.busy,
+  () => !!assignment.value?.hasChanges || dirty.value || busy.value || !!workbench.value?.dirty || !!workbench.value?.busy,
 )
 async function openTask(inspectionId?: string) {
   await router.push({
@@ -693,6 +703,11 @@ onBeforeUnmount(() => {
         <p>计划编号：{{ detail.state.data.plan.code }} · 期限：{{ time(execution.due_at) }}</p>
         <p>{{ detail.state.data.plan.scope_description }}</p>
         <p class="ct-muted">任务编号：{{ execution.id }} · 当前版本 {{ execution.version }}</p>
+        <InspectionAssignment
+          v-if="isManager && workspace.state.csrf && ['draft', 'submitted'].includes(execution.state)"
+          ref="assignment" :key="[scopeKey, execution.id, execution.version].join(':')"
+          :task="execution" :csrf="workspace.state.csrf" @updated="read"
+        />
         <button type="button" @click="openWorkbench">前往现场观察记录</button>
         <label
           >选择观察点<select :value="selectedPointId" :disabled="busy" @change="switchPoint">

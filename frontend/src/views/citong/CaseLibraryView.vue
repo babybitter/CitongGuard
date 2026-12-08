@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProjectSectionNav from '../../components/citong/ProjectSectionNav.vue'
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { workspace } from '../../state/workspace.ts'
@@ -77,6 +78,7 @@ async function lookup() {
 <template>
   <main v-if="project" class="ct-ui">
     <h1>{{ route.meta.title }}</h1>
+    <ProjectSectionNav section="knowledge" />
     <p>先填写材质，再按部位或环境缩小范围。打开案例可查看专家意见和后续复查结果。</p>
     <form @submit.prevent="lookup">
       <label

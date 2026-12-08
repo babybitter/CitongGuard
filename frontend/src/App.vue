@@ -52,6 +52,7 @@
   import { initializeTheme } from './hooks/core/useTheme'
   import BrandMark from './components/citong/shell/BrandMark.vue'
   import { workspace } from './state/workspace'
+  import { syncCitongMenus } from './router/citongMenus'
   import { refreshWorkspace, router } from './router'
   import { captureDrafts, captureScopeKey } from './domain/capture-draft'
   import { activeViewNeedsUnloadPrompt, allowWorkspaceNavigation } from './domain/navigation-guard'
@@ -96,10 +97,11 @@
       state.account?.display_name,
       state.context,
       state.capabilities?.project.id,
-      state.capabilities?.authorization_version
+      state.capabilities
     ],
     () => {
       userStore.syncFromWorkspace()
+      syncCitongMenus()
       if (
         ['anonymous', 'logging-out', 'logout-unconfirmed'].includes(state.sessionState) ||
         state.context === 'denied'

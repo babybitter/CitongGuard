@@ -11,6 +11,7 @@ import {
   submissionProgress,
 } from '../../../domain/inspection-workbench.ts'
 import type { EvidenceRole, SavedObservation } from '../../../domain/inspection-workbench.ts'
+import VisualCandidatesPanel from '../reviews/VisualCandidatesPanel.vue'
 import { workbenchApi } from '../../../services/workbench.ts'
 import type { SupplementRequirement } from '../../../services/workbench.ts'
 import { ApiFailure, failureFeedback } from '../../../services/transport.ts'
@@ -485,6 +486,11 @@ function submit() {
         <ul v-if="selected.files.length">
           <li v-for="file in selected.files" :key="file.file_id">
             {{ roleNames[file.role] }} · {{ file.file_id }}
+            <details v-if="csrf && assigned && writable">
+              <summary>AI 辅助分析</summary>
+              <VisualCandidatesPanel :project="inspection.project_id" :capture="file.capture_id"
+                :file="file.file_id" :csrf="csrf" :writable="!locked" inspection-mode />
+            </details>
           </li>
         </ul>
         <p v-if="selected.missing_roles.length">

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { pageTitles } from '@/domain/page-titles'
 import { workspace } from '../../state/workspace.ts'
 import { ApiFailure, failureFeedback } from '../../services/transport.ts'
 import {
@@ -30,6 +31,7 @@ const project = computed(() =>
     ? ws.capabilities.project.id
     : '',
 )
+const canConfigureModel = computed(() => ws.capabilities?.role_codes?.includes('PROJECT_MANAGER'))
 const members = shallowRef<Member[]>([]),
   history = shallowRef<Member[]>([]),
   selected = shallowRef<Member | null>(null)
@@ -149,7 +151,7 @@ async function save() {
       selected: template.value,
       reason: reason.value.trim(),
     }
-  } else if (pane.value === 'models' && registry.value) {
+  } else if (pane.value === 'models' && canConfigureModel.value && registry.value) {
     path = '/vision/models/select'
     body = {
       expected_version: registry.value.current.version,
@@ -186,9 +188,9 @@ const changed = computed(() =>
 </script>
 <template>
   <main v-if="project" class="ct-ui">
-    <h1>{{ route.meta.title }}</h1>
+    <h1>{{ pane === 'models' ? (canConfigureModel ? pageTitles.models : pageTitles.modelInfo) : route.meta.title }}</h1>
     <p v-if="pane === 'members'">选择成员，查看项目角色、访问状态和变更记录。</p>
-    <p v-else-if="pane === 'models'">查看模型的适用范围和测试结果，为后续任务选择分析方式。</p>
+    <p v-else-if="pane === 'models'">查看模型的适用范围、测试结果和当前项目选用的分析方式。</p>
     <p v-else>选择核对现场资料时使用的模板，并查看历次设置。</p>
     <button type="button" :disabled="busy" @click="load">刷新当前页面</button>
     <p role="status">{{ busy ? '正在处理…' : notice }}</p>
@@ -287,7 +289,7 @@ const changed = computed(() =>
           registry.current.version
         }}。新选择只用于后续提交任务。
       </p>
-      <label
+      <label v-if="canConfigureModel"
         >选用模型或人工复核<select v-model="model">
           <option
             v-for="(label, k) in models"
@@ -302,7 +304,7 @@ const changed = computed(() =>
       <ol>
         <li v-for="h in registry.history" :key="h.version">
           v{{ h.version }} · {{ models[h.prior] }} → {{ models[h.selected] }} · {{ h.reason }} ·
-          {{ h.created_at }} {{ h.actor }} <button @click="model = h.prior">使用上次设置</button>
+          {{ h.created_at }} {{ h.actor }} <button v-if="canConfigureModel" @click="model = h.prior">使用上次设置</button>
         </li>
       </ol>
     </section>

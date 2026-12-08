@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { workspace } from '../../state/workspace.ts'
+import { canReadIssues } from '../../domain/project-menus'
 import { registerNavigationGuard } from '../../domain/navigation-guard.ts'
 import { ApiFailure, failureFeedback } from '../../services/transport.ts'
 import { citationInput, reportApi, reportStates } from '../../services/reports.ts'
@@ -38,7 +39,8 @@ const identity = computed(() =>
 const revision = computed(() =>
   typeof route.params.version === 'string' ? route.params.version : undefined,
 )
-const published = computed(() => route.query.published === '1')
+const publishedOnly = computed(() => !canReadIssues(state.capabilities))
+const published = computed(() => publishedOnly.value || route.query.published === '1')
 const doc = shallowRef<ReportDetails | null>(null),
   entries = shallowRef<ReportEntry[]>([]),
   history = shallowRef<ReportEntry[]>([])
@@ -379,6 +381,7 @@ async function download(includeImages = false) {
     <header>
       <h1>{{ route.meta.title }}</h1>
     <p v-if="identity">查看此版本的报告正文、专家意见与引用依据，可按需导出。</p>
+    <p v-else-if="publishedOnly">查看已发布报告、引用依据和历史版本。</p>
     <p v-else>选择复核记录生成报告草稿，补充引用后提交复核。已发布的报告可查看、导出和打印。</p>
       <button v-if="identity" :disabled="busy" @click="goto()">返回列表</button>
     </header>
@@ -386,19 +389,19 @@ async function download(includeImages = false) {
     <p v-if="notice" role="status">{{ notice }}</p>
     <p v-if="busy" role="status">正在核对报告…</p>
     <ReportBatches
-      v-if="!identity && !editor"
+      v-if="!identity && !editor && !publishedOnly"
       :key="project + state.capabilities?.authorization_version + state.account?.id"
       :project="project"
       :csrf="state.csrf"
     />
     <section v-if="!identity && !editor">
       <div class="actions">
-        <button :disabled="busy" @click="goto(undefined, undefined, !published)">
+        <button v-if="!publishedOnly" :disabled="busy" @click="goto(undefined, undefined, !published)">
           {{ published ? '查看报告编制列表' : '查看已发布报告' }}
         </button>
         <button v-if="!published" :disabled="busy" @click="begin">从复核记录生成草稿</button>
       </div>
-      <p v-if="!entries.length && !busy">此列表暂无可查看的报告。可切换列表查看其他状态。</p>
+      <p v-if="!entries.length && !busy">此列表暂无可查看的报告。</p>
       <ul>
         <li v-for="r in entries" :key="r.report_id">
           <button @click="goto(r.report_id)">

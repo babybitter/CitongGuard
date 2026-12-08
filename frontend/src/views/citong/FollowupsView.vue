@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { workspace } from '../../state/workspace.ts'
 import { followupApi, type Followup, type Comparison } from '../../services/followups.ts'
+import { canReadIssues } from '../../domain/project-menus'
 import { assetApi, type Asset } from '../../services/assets.ts'
 import { ApiFailure, failureFeedback } from '../../services/transport.ts'
 import { createCursorPager } from '../../domain/async-resource.ts'
@@ -52,6 +53,7 @@ const closure = ref<InstanceType<typeof FollowupClosure> | null>(null)
 const canAct = computed(
   () =>
     !revision.value &&
+    canReadIssues(workspace.state.capabilities) &&
     workspace.state.account?.id === task.value?.assignee_account_id &&
     workspace.state.account?.actor_subject_id === task.value?.assignee_actor_id &&
     ['unclaimed', 'in_progress'].includes(task.value?.state ?? ''),
@@ -203,7 +205,7 @@ onBeforeUnmount(() => {
       </p>
       <template v-if="!target">
         <RouterLink
-          v-if="condition"
+          v-if="condition && canReadIssues(workspace.state.capabilities)"
           :to="{ name: 'condition-detail', params: { projectId: project, conditionId: condition } }"
           >返回建筑问题记录</RouterLink
         >
@@ -263,6 +265,7 @@ onBeforeUnmount(() => {
               >原观察点 v{{ task.point_version }}</RouterLink
             >
             <RouterLink
+              v-if="canReadIssues(workspace.state.capabilities)"
               :to="{
                 name: 'condition-detail',
                 params: { projectId: project, conditionId: task.condition_id },
@@ -336,7 +339,8 @@ onBeforeUnmount(() => {
             @restricted="restricted"
           />
           <FollowupClosure
-            v-if="!revision && workspace.state.account"
+            v-if="!revision && workspace.state.account &&
+              workspace.state.capabilities?.role_codes?.some(role => role === 'EXPERT' || role === 'PROJECT_MANAGER')"
             v-show="!workspace.state.revalidating"
             ref="closure"
             :key="'closure' + task.followup_id + task.version"

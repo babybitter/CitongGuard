@@ -395,6 +395,10 @@ async function execute(action: Action, retry = false) {
         </button>
       </p>
       <template v-if="!route.params.reviewId">
+        <RouterLink v-if="state.capabilities?.role_codes?.includes('PROJECT_MANAGER')"
+          :to="{ name: 'project-inspections', params: { projectId: project }, query: { state: 'submitted' } }">
+          分派复核（选择已提交的巡查）
+        </RouterLink>
         <label
           >复核状态<select v-model="filter">
             <option value="all">全部状态</option>

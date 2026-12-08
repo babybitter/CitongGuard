@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProjectSectionNav from '../../components/citong/ProjectSectionNav.vue'
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { workspace } from '../../state/workspace.ts'
@@ -309,9 +310,7 @@ async function submit() {
   <main class="ct-ui instances">
     <header>
       <h1>{{ target ? '工作执行记录详情' : '工作执行记录' }}</h1>
-      <RouterLink :to="{ name: 'project-sop', params: { projectId: project } }"
-        >查看工作规范</RouterLink
-      >
+      <ProjectSectionNav v-if="scope" section="sop" />
       <RouterLink v-if="target" :to="link()">返回执行记录列表</RouterLink>
     </header>
     <p>选择已发布的工作规范，按步骤办理并补充证据。打开已有记录可查看当前进度和办理历史。</p>

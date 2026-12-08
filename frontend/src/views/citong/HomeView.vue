@@ -1,64 +1,21 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref } from 'vue'
 import { ElButton } from 'element-plus'
 import 'element-plus/es/components/button/style/css'
-import ArtStatsCard from '../../components/core/cards/art-stats-card/index.vue'
 import { workspace } from '../../state/workspace.ts'
 import { refreshWorkspace } from '@/router'
 import assistantImage from '../../assets/brand/ct-roof-seal.webp'
 import PersonalWork from '../../components/citong/PersonalWork.vue'
 
-const router = useRouter()
 const showAssistant = ref(true)
-const capabilityCount = computed(
-  () => workspace.state.capabilities?.navigation_keys.length ?? 0,
-)
 function hideAssistant() {
   showAssistant.value = false
-}
-function goShowcase(path: string) {
-  void router.push(path)
 }
 </script>
 
 <template>
-  <div v-if="workspace.state.capabilities && workspace.state.context === 'ready'" class="ct-ui ct-home">
-    <div class="grid grid-cols-1 gap-4 mb-6 md:grid-cols-3">
-      <ArtStatsCard
-        icon="ri:shield-check-line"
-        icon-style="bg-theme"
-        :count="capabilityCount"
-        description="我能使用的项目功能（项）"
-      />
-      <div class="cursor-pointer" @click="goShowcase('/showcase/rag-kb')">
-        <ArtStatsCard
-          icon="ri:database-2-line"
-          icon-style="bg-emerald-600"
-          :count="50"
-          description="保护知识条目（条）"
-          show-arrow
-        />
-      </div>
-      <div class="cursor-pointer" @click="goShowcase('/showcase/inspect')">
-        <ArtStatsCard
-          icon="ri:scan-2-line"
-          icon-style="bg-amber-600"
-          title="AI 辅助巡查"
-          description="选择示例或照片，查看疑似病害"
-          show-arrow
-        />
-      </div>
-    </div>
+  <div v-if="workspace.state.capabilities && workspace.state.context === 'ready' && workspace.state.capabilities.navigation_keys.includes('home')" class="ct-ui ct-home">
     <div class="ct-home__heading">
-      <RouterLink
-        v-if="workspace.state.capabilities.navigation_keys.includes('knowledge')"
-        :to="{
-          name: 'project-cases',
-          params: { projectId: workspace.state.capabilities.project.id },
-        }"
-        >相似保护案例</RouterLink
-      >
       <div>
         <p class="ct-eyebrow">项目工作空间</p>
         <h1>工作台</h1>
@@ -71,7 +28,7 @@ function goShowcase(path: string) {
       <div>
         <span class="ct-home__tag">当前项目</span>
         <h2 id="welcome-title">{{ workspace.state.capabilities.project.name }}</h2>
-        <p>查看分派给你的任务、办理期限和项目通知。</p>
+        <p>查看当前项目的工作安排和通知。</p>
         <p class="ct-home__scope">可用功能取决于你在本项目中的角色。</p>
       </div>
       <div v-if="showAssistant" class="ct-home__assistant">
@@ -91,7 +48,8 @@ function goShowcase(path: string) {
       <div>
         <h2 id="availability-title" class="ct-home__availability-heading">我的项目工作</h2>
         <RouterLink
-          v-if="workspace.state.capabilities.navigation_keys.includes('inspections')"
+          v-if="workspace.state.capabilities.role_codes?.includes('INSPECTOR') &&
+            workspace.state.capabilities.navigation_keys.includes('inspections')"
           :to="{
             name: 'project-inspections',
             params: { projectId: workspace.state.capabilities.project.id },
@@ -109,6 +67,7 @@ function goShowcase(path: string) {
           "
           :project="workspace.state.capabilities.project.id"
           :csrf="workspace.state.csrf"
+          :roles="workspace.state.capabilities.role_codes ?? []"
         />
       </div>
     </section>

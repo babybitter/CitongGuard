@@ -43,11 +43,6 @@
           @click="reload"
         />
 
-        <!-- 快速入口 -->
-        <ArtFastEnter v-if="shouldShowFastEnter && width >= headerBarFastEnterMinWidth">
-          <button type="button" aria-label="快速入口" class="ml-3 size-8.5 flex-cc rounded text-g-600 hover:bg-hover-color"><LayoutGrid :size="19" /></button>
-        </ArtFastEnter>
-
         <!-- 面包屑 -->
         <ArtBreadcrumb
           v-if="(shouldShowBreadcrumb && isLeftMenu) || (shouldShowBreadcrumb && isDualMenu)"
@@ -62,11 +57,11 @@
 
       <div class="flex-c gap-2.5">
         <!-- 刺桐智护项目切换 / 登录入口 -->
-        <div v-if="workspaceProjects.length" class="flex-c max-sm:hidden">
+        <div v-if="workspaceProjects.length" class="flex-c">
           <ElSelect
             :model-value="currentProjectId"
             size="default"
-            class="!w-44"
+            class="!w-44 max-sm:!w-25" aria-label="当前项目"
             placeholder="切换保护项目"
             :disabled="workspace.state.revalidating"
             @change="handleProjectChange"
@@ -89,6 +84,21 @@
         >
           登录工作空间
         </ElButton>
+
+        <ElDropdown trigger="click" @command="openTool">
+          <button type="button" aria-label="AI 工具与评测"
+            class="flex-c gap-1.5 whitespace-nowrap rounded px-2 py-1 text-sm leading-6 hover:bg-hover-color">
+            <ArtSvgIcon icon="ri:sparkling-2-line" />
+            <span class="max-sm:hidden">{{ pageTitles.showcaseGroup }}</span>
+          </button>
+          <template #dropdown>
+            <ElDropdownMenu>
+              <ElDropdownItem v-for="tool in showcaseTools" :key="tool.path" :command="tool.path">
+                <ArtSvgIcon :icon="tool.meta.icon" class="mr-2" />{{ tool.meta.title }}
+              </ElDropdownItem>
+            </ElDropdownMenu>
+          </template>
+        </ElDropdown>
 
         <!-- 搜索 -->
         <div
@@ -198,12 +208,13 @@
 </template>
 
 <script setup lang="ts">
-  import { LayoutGrid } from '@lucide/vue'
+  import { showcaseTools } from '@/domain/project-menus'
+  import { pageTitles } from '@/domain/page-titles'
   import { useI18n } from 'vue-i18n'
   import { useRoute, useRouter } from 'vue-router'
+  import { implementedPages, returnQuery } from '@/domain/navigation'
   import { useFullscreen, useWindowSize } from '@vueuse/core'
   import { workspace } from '@/state/workspace'
-  import { implementedPages, returnQuery } from '@/domain/navigation'
   import { captureDrafts } from '@/domain/capture-draft'
   import { allowWorkspaceNavigation } from '@/domain/navigation-guard'
   import { LanguageEnum, MenuTypeEnum } from '@/enums/appEnum'
@@ -242,17 +253,12 @@
     ) {
       return
     }
-    if (route.meta?.isShowcase) {
-      await router.push({ name: 'project-home', params: { projectId } })
-      return
-    }
     const { returnToKey } = returnQuery(route.params.projectId, route.name, route.params)
-    const targetPage =
-      implementedPages.find((page) => page.key === returnToKey) ??
-      implementedPages.find((page) => page.key === 'home')!
-    await router.push({ name: targetPage.name, params: { projectId } })
+    const page = implementedPages.find(item => item.key === returnToKey)
+    await router.push({ name: page?.name ?? 'project-home', params: { projectId } })
   }
 
+  const openTool = (path: string) => router.push(path)
   const goToWorkspaceLogin = async () => {
     await router.push({ name: 'login' })
   }
@@ -266,7 +272,6 @@
   const {
     shouldShowMenuButton,
     shouldShowRefreshButton,
-    shouldShowFastEnter,
     shouldShowBreadcrumb,
     shouldShowGlobalSearch,
     shouldShowFullscreen,
@@ -275,7 +280,6 @@
     shouldShowLanguage,
     shouldShowSettings,
     shouldShowThemeToggle,
-    fastEnterMinWidth: headerBarFastEnterMinWidth
   } = useHeaderBar()
 
   const { menuOpen, systemThemeColor, showSettingGuide, menuType, isDark, tabStyle } =
