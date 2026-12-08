@@ -215,17 +215,17 @@ onBeforeUnmount(() => {
         :disabled="phase === 'requesting' || !consent.trim()"
         @click="start"
       >
-        开始本机听写
+        开始语音记录
       </button>
       <button v-if="phase === 'recording'" type="button" @click="stop">停止录音</button>
       <p v-if="phase === 'finishing'" role="status">正在整理本段录音…</p>
       <p v-if="notice" role="status">{{ notice }}</p>
       <template v-if="audio"
         ><audio :src="audio" controls aria-label="回听原音"></audio>
-        <p>原始转写：{{ original || '未识别出文字' }}</p>
-        <label>人工核对文本<textarea v-model="edited" maxlength="2000" @input="noteEdit" /></label>
+        <p>识别出的文字：{{ original || '未识别出文字' }}</p>
+        <label>核对并修改文字<textarea v-model="edited" maxlength="2000" @input="noteEdit" /></label>
         <button type="button" :disabled="!edited.trim() || edited.length > 2000" @click="confirm">
-          确认并带入观察草稿
+          将核对后的文字填入草稿
         </button>
         <p v-if="confirmedBy">已由 {{ confirmedBy }} 核对</p>
         <button type="button" @click="clear">清除本次录音和转写</button>

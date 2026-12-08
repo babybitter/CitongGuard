@@ -5,9 +5,9 @@ import { createTransport } from './transport.ts'
 export const states = {
   unclaimed: '待执行',
   in_progress: '执行中',
-  feedback_submitted: '反馈已提交',
-  awaiting_acceptance: '待专家验收',
-  professionally_checked: '已专业验收',
+  feedback_submitted: '已提交反馈',
+  awaiting_acceptance: '待独立验收',
+  professionally_checked: '已验收',
   closed: '已关闭',
   cancelled: '已取消',
 } as const

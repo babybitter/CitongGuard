@@ -2,7 +2,7 @@
 <template>
   <ArtException
     :data="{
-      title: '500',
+      title: '页面暂时无法打开',
       desc: $t('exceptionPage.500'),
       btnText: $t('exceptionPage.gohome'),
       imgUrl

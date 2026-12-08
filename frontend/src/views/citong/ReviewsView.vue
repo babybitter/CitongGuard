@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { workspace } from '../../state/workspace.ts'
 import { ApiFailure, failureFeedback, UUID } from '../../services/transport.ts'
+import { assessmentLabels } from '../../services/risk-conclusions.ts'
 import { reviewStateNames, reviewWorkbenchApi } from '../../services/review-workbench.ts'
 import type { Review, Action } from '../../services/review-workbench.ts'
 import { createCursorPager } from '../../domain/async-resource.ts'
@@ -214,7 +215,7 @@ function link(id?: string, v?: string) {
 const unregister = registerNavigationGuard(
   () =>
     !scope.value ||
-    (!pending.value && (!dirty.value || window.confirm('还有未提交的复核输入，确定离开吗？'))),
+    (!pending.value && (!dirty.value || window.confirm('复核意见尚未提交，确定离开吗？'))),
   () => dirty.value || pending.value,
 )
 onBeforeUnmount(() => {
@@ -316,7 +317,7 @@ async function execute(action: Action, retry = false) {
         !f.until ||
         !Number.isFinite(Date.parse(f.until))
       ) {
-        notice.value = '请填写接手专家账号 ID、专业范围与有效截止时间。'
+        notice.value = '请填写接手专家的账号编号、专业范围与有效截止时间。'
         return
       }
       Object.assign(b, {
@@ -347,7 +348,7 @@ async function execute(action: Action, retry = false) {
     if (controller.signal.aborted) return
     clearForm()
     pending.value = false
-    notice.value = '服务端已保存 · ' + reviewStateNames[result.state]
+    notice.value = '复核已保存 · ' + reviewStateNames[result.state]
     if (result.review_id !== item.review_id) await router.push(link(result.review_id))
     else await read()
   } catch (failure) {
@@ -357,12 +358,12 @@ async function execute(action: Action, retry = false) {
       (failure.status === 0 || failure.status >= 500 || failure.status === 429)
     ) {
       uncertain.value = true
-      notice.value = '尚未确认操作结果，请使用原请求核对。'
+      notice.value = '上次提交的结果还未确认，请核对上次提交。'
       error.value = failure
     } else if (failure instanceof ApiFailure && failure.status === 409) {
       uncertain.value = false
       commandRetry = null
-      notice.value = '提交发生冲突，已保留本次输入。请核对服务端当前版本。'
+      notice.value = '记录已更新。已保留本次填写，请核对最新版本。'
       oldVersion.value = item.version
       error.value = failure
       await read(true)
@@ -381,31 +382,33 @@ async function execute(action: Action, retry = false) {
 </script>
 <template>
   <section class="ct-ui reviews">
-    <h1>专家证据复核工作台</h1>
+    <h1>{{ route.meta.title }}</h1>
+    <p v-if="route.params.version">查看这个版本的专家意见和当时引用的证据。</p>
+    <p v-else>选择一条记录，核对现场证据和观察说明。负责专家可签署意见，也可退回并注明需要补拍的内容。</p>
     <p v-if="!scope">当前项目未开放专家复核入口。</p>
     <template v-else-if="!state.revalidating">
       <p v-if="notice" role="status">{{ notice }}</p>
       <p v-if="error" role="alert">
         {{ failureFeedback(error).message }}
         <button type="button" :disabled="pending || uncertain" @click="read(true)">
-          核对服务端记录
+          查看最新记录
         </button>
       </p>
       <template v-if="!route.params.reviewId">
         <label
           >复核状态<select v-model="filter">
-            <option value="all">全部已载入状态</option>
+            <option value="all">全部状态</option>
             <option v-for="(name, key) in reviewStateNames" :key="key" :value="key">
               {{ name }}
             </option>
           </select></label
         >
-        <p v-if="pager.state.pending" role="status">正在读取队列…</p>
-        <p v-else-if="!visible.length">当前没有符合筛选的可读复核。</p>
+        <p v-if="pager.state.pending" role="status">正在加载复核列表…</p>
+        <p v-else-if="!visible.length">已加载的记录中没有符合条件的复核。可以更换状态或加载更多记录。</p>
         <ul>
           <li v-for="row in visible" :key="row.review_id">
             <RouterLink :to="link(row.review_id)"
-              >{{ row.kind === 'inspection' ? '巡检复核' : '关系指令复核' }} ·
+              >{{ row.kind === 'inspection' ? '巡查复核' : '问题关联变更复核' }} ·
               {{ row.review_id }}</RouterLink
             >
             · {{ reviewStateNames[row.state] }} · v{{ row.version }}
@@ -417,16 +420,16 @@ async function execute(action: Action, retry = false) {
           :disabled="pager.state.pending"
           @click="next"
         >
-          继续读取队列
+          加载更多复核记录
         </button>
       </template>
       <template v-else>
-        <RouterLink :to="link()">返回复核队列</RouterLink>
-        <p v-if="pending" role="status">正在核对服务端…</p>
+        <RouterLink :to="link()">返回复核列表</RouterLink>
+        <p v-if="pending" role="status">正在核对复核记录…</p>
         <template v-if="review">
           <header>
             <h2>
-              {{ review.kind === 'inspection' ? '巡检' : '关系指令' }}复核 ·
+              {{ review.kind === 'inspection' ? '巡查' : '问题关联变更' }}复核 ·
               {{ reviewStateNames[review.state] }}
             </h2>
             <p>
@@ -441,13 +444,13 @@ async function execute(action: Action, retry = false) {
             <RouterLink
               v-if="BigInt(review.version) > 1n"
               :to="link(review.review_id, String(BigInt(review.version) - 1n))"
-              >读取上一个版本</RouterLink
+              >查看上一版本</RouterLink
             >
-            <RouterLink v-if="historical" :to="link(review.review_id)">读取当前版本</RouterLink>
+            <RouterLink v-if="historical" :to="link(review.review_id)">查看当前版本</RouterLink>
             <RouterLink
               v-if="review.predecessor_review_id && review.predecessor_version"
               :to="link(review.predecessor_review_id, review.predecessor_version)"
-              >查看争议前驱与原决定</RouterLink
+              >查看争议前的复核和决定</RouterLink
             >
           </header>
           <section v-if="decision">
@@ -511,7 +514,7 @@ async function execute(action: Action, retry = false) {
               :disabled="pending"
               @click="commandRetry && execute(commandRetry.action, true)"
             >
-              用原请求核对
+              核对上次提交
             </button>
             <fieldset :disabled="!editable || !!oldVersion">
               <label>操作理由<textarea v-model="form.reason" maxlength="2000" /></label>
@@ -534,7 +537,7 @@ async function execute(action: Action, retry = false) {
                   </select></label
                 >
                 <fieldset v-if="review.kind === 'inspection' && source">
-                  <legend>当前点位的计划覆盖核对</legend>
+                  <legend>核对点位是否已按计划巡查</legend>
                   <button
                     type="button"
                     v-if="!coverage[source.point_id]"
@@ -547,7 +550,7 @@ async function execute(action: Action, retry = false) {
                     ><label
                       >覆盖情况<select v-model="coverage[source.point_id]!.coverage">
                         <option value="covered">要求范围已完成</option>
-                        <option value="limited">覆盖受限</option>
+                        <option value="limited">部分范围无法检查</option>
                       </select></label
                     >
                     <label
@@ -567,14 +570,14 @@ async function execute(action: Action, retry = false) {
                 <section v-else aria-label="人工风险意见">
                   <p>
                     观察 {{ risk.observation_id }} · v{{ risk.observation_version }}
-                    <span v-if="risk.candidate_id">· 候选 {{ risk.candidate_id }}</span>
+                    <span v-if="risk.candidate_id">· 疑点编号 {{ risk.candidate_id }}</span>
                   </p>
                   <label
                     >人工判断<select v-model="risk.assessment">
-                      <option value="undetermined">尚不确定</option>
-                      <option value="needs_retest">待复测</option>
-                      <option value="confirmed_issue">确认所记录的问题</option>
-                      <option value="false_positive">判为误报</option>
+                      <option value="undetermined">{{ assessmentLabels.undetermined }}</option>
+                      <option value="needs_retest">{{ assessmentLabels.needs_retest }}</option>
+                      <option value="confirmed_issue">{{ assessmentLabels.confirmed_issue }}</option>
+                      <option value="false_positive">{{ assessmentLabels.false_positive }}</option>
                     </select></label
                   >
                   <label
@@ -617,10 +620,10 @@ async function execute(action: Action, retry = false) {
                 登记异议
               </button>
               <template v-if="manager && review.state === 'disputed'">
-                <label>第二位专家账号 ID<input v-model="form.expert" /></label
+                <label>第二位专家的账号编号<input v-model="form.expert" /></label
                 ><label>专业范围<input v-model="form.professionalScope" maxlength="128" /></label>
                 <label>任命截止时间<input v-model="form.until" type="datetime-local" /></label>
-                <button type="button" @click="execute('second-opinion')">分派第二意见</button>
+                <button type="button" @click="execute('second-opinion')">请第二位专家复核</button>
               </template>
             </fieldset>
           </section>

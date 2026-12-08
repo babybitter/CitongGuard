@@ -29,14 +29,14 @@ function goShowcase(path: string) {
         icon="ri:shield-check-line"
         icon-style="bg-theme"
         :count="capabilityCount"
-        description="当前项目已授权工作模块数（受后端策略与版本实时校验）"
+        description="我能使用的项目功能（项）"
       />
       <div class="cursor-pointer" @click="goShowcase('/showcase/rag-kb')">
         <ArtStatsCard
           icon="ri:database-2-line"
           icon-style="bg-emerald-600"
           :count="50"
-          description="权威非遗（Ⅷ-179）与国标（WW/T）RAG 知识库"
+          description="保护知识条目（条）"
           show-arrow
         />
       </div>
@@ -44,8 +44,8 @@ function goShowcase(path: string) {
         <ArtStatsCard
           icon="ri:scan-2-line"
           icon-style="bg-amber-600"
-          title="AI 病害研判与实测"
-          description="体验 4-Agent 多模态科普巡检台与实测基准看板"
+          title="AI 辅助巡查"
+          description="选择示例或照片，查看疑似病害"
           show-arrow
         />
       </div>
@@ -57,7 +57,7 @@ function goShowcase(path: string) {
           name: 'project-cases',
           params: { projectId: workspace.state.capabilities.project.id },
         }"
-        >相似案例与样本</RouterLink
+        >相似保护案例</RouterLink
       >
       <div>
         <p class="ct-eyebrow">项目工作空间</p>
@@ -71,8 +71,8 @@ function goShowcase(path: string) {
       <div>
         <span class="ct-home__tag">当前项目</span>
         <h2 id="welcome-title">{{ workspace.state.capabilities.project.name }}</h2>
-        <p>从一次有据可查的观察开始，持续记录古建的变化。</p>
-        <p class="ct-home__scope">项目访问已确认。当前页面仅展示已开放的工作入口。</p>
+        <p>查看分派给你的任务、办理期限和项目通知。</p>
+        <p class="ct-home__scope">可用功能取决于你在本项目中的角色。</p>
       </div>
       <div v-if="showAssistant" class="ct-home__assistant">
         <img
@@ -89,14 +89,14 @@ function goShowcase(path: string) {
     </section>
     <section class="ct-home__availability" aria-labelledby="availability-title">
       <div>
-        <h2 id="availability-title" class="ct-home__availability-heading">工作入口状态</h2>
+        <h2 id="availability-title" class="ct-home__availability-heading">我的项目工作</h2>
         <RouterLink
           v-if="workspace.state.capabilities.navigation_keys.includes('inspections')"
           :to="{
             name: 'project-inspections',
             params: { projectId: workspace.state.capabilities.project.id },
           }"
-          >选择任务，进入人工巡检工作台</RouterLink
+          >选择巡查任务</RouterLink
         >
         <PersonalWork
           v-if="workspace.state.account && !workspace.state.revalidating"
@@ -113,7 +113,7 @@ function goShowcase(path: string) {
       </div>
     </section>
     <section class="ct-home__principles" aria-labelledby="principles-title">
-      <h2 id="principles-title">共同的保护原则</h2>
+      <h2 id="principles-title">现场记录与复核</h2>
       <div class="ct-home__principle-grid">
         <article>
           <span>01</span>
@@ -123,12 +123,12 @@ function goShowcase(path: string) {
         <article>
           <span>02</span>
           <h3>交由专家复核</h3>
-          <p>智能分析提供线索，专业判断由具备相应资格与授权的人员形成。</p>
+          <p>AI 提供线索。由具备相应资质和项目授权的专家核对证据、签署意见。</p>
         </article>
         <article>
           <span>03</span>
           <h3>跟踪后续处置</h3>
-          <p>补证、复拍与处置保留过程；未检出候选不代表安全。</p>
+          <p>记录补充证据、复拍和处理结果。即使 AI 没有发现疑点，也要按计划巡查。</p>
         </article>
       </div>
     </section>

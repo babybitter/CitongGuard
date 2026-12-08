@@ -17,16 +17,16 @@ export const trackingLabels: Record<Condition['tracking_state'], string> = {
   tracking: '跟踪中',
   inactive: '已停用',
   archived: '已归档',
-  superseded: '已有后继事项',
+  superseded: '已转入后续问题记录',
 }
 export const eventLabels: Record<ConditionEvent['event_kind'], string> = {
-  create_condition: '建立事项',
-  revise_condition: '修订事项',
+  create_condition: '新建问题记录',
+  revise_condition: '修改问题记录',
   link: '关联观察',
   unlink: '解除关联',
   correct: '更正关联',
-  merge: '合并事项',
-  split: '拆分事项',
+  merge: '合并问题记录',
+  split: '拆分问题记录',
 }
 type Parser<T> = (value: unknown) => T
 function shape<S extends Record<string, Parser<unknown>>>(value: unknown, schema: S) {

@@ -1,3 +1,4 @@
+import { errorMessage } from '../domain/error-copy.ts'
 import { ERROR_CATALOG, ERROR_FIELDS } from './contract-runtime.ts'
 
 export type FailureKind = 'http' | 'network' | 'invalid-response' | 'timeout' | 'cancelled'
@@ -39,26 +40,26 @@ export function failureFeedback(error: unknown): {
     return { message: '操作未能完成，请稍后重试。', nextStep: 'retry' }
   if (error.code)
     return {
-      message: ERROR_CATALOG[error.code].message,
+      message: errorMessage(error.code),
       nextStep: ERROR_CATALOG[error.code].next_step,
       requestId: error.requestId,
     }
   const local: Partial<Record<number, [string, string]>> = {
-    401: ['会话已失效，请重新登录。', 'login'],
+    401: ['登录已过期，请重新登录。', 'login'],
     403: ['当前无权执行此操作，请联系项目管理员。', 'permission'],
-    404: ['目标不可用，请刷新列表。', 'refresh'],
-    409: ['内容已变更，请重新读取并确认；当前输入已保留。', 'reload_confirm'],
+    404: ['找不到这条记录，请刷新列表。', 'refresh'],
+    409: ['记录已更新。已保留你的输入，请查看最新版本后确认。', 'reload_confirm'],
     413: ['内容超过当前限制，请减少内容后重试。', 'reduce_request'],
-    415: ['文件或请求格式不受支持。', 'correct_input'],
+    415: ['无法处理此格式，请检查提交内容。', 'correct_input'],
     422: ['请核对输入内容后重试。', 'correct_input'],
     429: ['请求过于频繁，请稍后重试。', 'retry_after'],
     503: ['服务暂不可用，请稍后重试。', 'retry'],
   }
   const kinds: Partial<Record<FailureKind, string>> = {
-    cancelled: '已停止本次请求；后台任务的状态未改变。',
+    cancelled: '已停止等待结果。后台任务仍按原状态处理。',
     timeout: '请求超时，结果尚未确认，请查询当前状态。',
     network: '网络连接中断，结果尚未确认，请检查连接并查询状态。',
-    'invalid-response': '响应格式异常，请保留请求编号并联系管理员。',
+    'invalid-response': '无法读取结果，请保留请求编号并联系管理员。',
   }
   const [message, nextStep] = local[error.status] ?? [
     kinds[error.kind] ?? '请求未能完成，请稍后重试。',

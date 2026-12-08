@@ -105,9 +105,9 @@ onBeforeUnmount(() => {
 })
 </script>
 <template>
-  <section class="ct-space" aria-label="点位空间视图">
+  <section class="ct-space" aria-label="观察点地图">
     <button type="button" :aria-expanded="open" @click="toggle">
-      {{ open ? '关闭点位空间视图' : '打开点位空间视图' }}
+      {{ open ? '关闭观察点地图' : '打开观察点地图' }}
     </button>
     <template v-if="open">
       <h2>观察点位置</h2>
@@ -171,7 +171,7 @@ onBeforeUnmount(() => {
           {{ focus.position.y }} m · 误差 {{ focus.position.uncertainty }} m ·
           {{ focus.position.source }}
         </p>
-        <p v-else-if="archiveOnly">档案列表模式下仅显示位置说明。</p>
+        <p v-else-if="archiveOnly">列表中可查看各观察点的位置说明。</p>
         <p v-else>此点位尚未登记坐标。</p>
         <RouterLink
           :to="{ name: 'asset-detail', params: { projectId: project, assetId: focus.id } }"
@@ -183,13 +183,13 @@ onBeforeUnmount(() => {
             name: 'component-conditions',
             params: { projectId: project, componentId: focus.component },
           }"
-          >所属构件的病害事项</RouterLink
+          >查看该构件的问题记录</RouterLink
         >
         <p v-if="observations.state.pending" role="status">正在读取观察…</p>
         <p v-if="observations.state.error" role="alert">
           {{ failureFeedback(observations.state.error).message }}
         </p>
-        <p v-if="observations.state.status === 'empty'">没有可读取的观察。</p>
+        <p v-if="observations.state.status === 'empty'">此点位暂无可查看的观察记录。</p>
         <ul>
           <li v-for="obs in observations.state.data?.items" :key="obs.id">
             {{ obs.code }} · v{{ obs.version }} · {{ obs.description }}
@@ -198,7 +198,7 @@ onBeforeUnmount(() => {
                 name: 'inspection-detail',
                 params: { projectId: project, inspectionId: obs.execution },
               }"
-              >查看巡检任务</RouterLink
+              >查看巡查任务</RouterLink
             >
           </li>
         </ul>

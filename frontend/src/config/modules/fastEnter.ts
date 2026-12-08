@@ -2,6 +2,7 @@
  * 快速入口配置
  * 包含：应用列表、快速链接等配置
  */
+import { pageTitles } from '../../domain/page-titles.ts'
 import type { FastEnterConfig } from '@/types/config'
 
 const fastEnterConfig: FastEnterConfig = {
@@ -10,8 +11,8 @@ const fastEnterConfig: FastEnterConfig = {
   // 应用列表
   applications: [
     {
-      name: 'AI 多模态巡检台',
-      description: '端侧 HSV/Sobel 病害分析与四步协同诊断',
+      name: pageTitles.inspectDemo,
+      description: '用示例或自己的照片查看疑似病害',
       icon: 'ri:scan-2-line',
       iconColor: '#176b61',
       enabled: true,
@@ -19,8 +20,8 @@ const fastEnterConfig: FastEnterConfig = {
       routeName: 'showcase-inspect'
     },
     {
-      name: '非遗国标 RAG 库',
-      description: '50 条 WW/T 与闽南传统营造技艺（Ⅷ-179）',
+      name: pageTitles.knowledgeLookup,
+      description: '按关键词查找保护规范和传统工艺',
       icon: 'ri:database-2-line',
       iconColor: '#a6503e',
       enabled: true,
@@ -28,8 +29,8 @@ const fastEnterConfig: FastEnterConfig = {
       routeName: 'showcase-rag'
     },
     {
-      name: '实测基准与溯源',
-      description: 'CV、RAG 红线及消融实验客观评测看板',
+      name: pageTitles.benchmarks,
+      description: '比较图片识别、资料检索和建议内容的评测结果',
       icon: 'ri:bar-chart-box-line',
       iconColor: '#2563eb',
       enabled: true,
@@ -38,7 +39,7 @@ const fastEnterConfig: FastEnterConfig = {
     },
     {
       name: '项目工作空间',
-      description: '进入已授权古建项目的巡检与专家复核台',
+      description: '查看项目任务、现场记录和复核意见',
       icon: 'ri:dashboard-line',
       iconColor: '#15803d',
       enabled: true,
@@ -46,7 +47,7 @@ const fastEnterConfig: FastEnterConfig = {
       routeName: 'workspace'
     },
     {
-      name: '测试数据 / 一键测试',
+      name: '运行模拟评测',
       description: '生成一批模拟样本，查看指标与图表',
       icon: 'ri:flask-line',
       iconColor: '#176b61',
@@ -65,25 +66,25 @@ const fastEnterConfig: FastEnterConfig = {
       routeName: 'workspace'
     },
     {
-      name: 'AI 巡检演示台',
+      name: pageTitles.inspectDemo,
       enabled: true,
       order: 2,
       routeName: 'showcase-inspect'
     },
     {
-      name: '非遗国标知识库',
+      name: pageTitles.knowledgeLookup,
       enabled: true,
       order: 3,
       routeName: 'showcase-rag'
     },
     {
-      name: '实验基准看板',
+      name: pageTitles.benchmarks,
       enabled: true,
       order: 4,
       routeName: 'showcase-benchmarks'
     },
     {
-      name: '切换/登录账号',
+      name: '登录或切换账号',
       enabled: true,
       order: 5,
       routeName: 'login'

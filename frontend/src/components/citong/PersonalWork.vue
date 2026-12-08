@@ -13,7 +13,7 @@ const active = ref<WorkBucket>('inspection'),
   unread = ref(false),
   showNotices = ref(false)
 const names = {
-  inspection: '我的巡检',
+  inspection: '我的巡查',
   expert_review: '待我复核',
   followup: '复查任务',
   overdue: '已逾期',
@@ -26,14 +26,14 @@ const events = {
 }
 const states: Record<string, string> = {
   draft: '待采集',
-  needs_supplement: '待补证',
+  needs_supplement: '待补充',
   assigned: '待受理',
   in_review: '复核中',
-  unclaimed: '待认领',
-  in_progress: '进行中',
-  feedback_submitted: '已反馈',
-  awaiting_acceptance: '待验收',
-  professionally_checked: '已核验',
+  unclaimed: '待执行',
+  in_progress: '执行中',
+  feedback_submitted: '已提交反馈',
+  awaiting_acceptance: '待独立验收',
+  professionally_checked: '已验收',
 }
 const write = new AbortController(),
   reading = ref(''),

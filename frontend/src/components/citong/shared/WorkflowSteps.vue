@@ -15,9 +15,9 @@ const labels = {
 }
 </script>
 <template>
-  <section class="ct-workflow" aria-label="任务状态查询" :aria-busy="pending">
+  <section class="ct-workflow" aria-label="任务进度" :aria-busy="pending">
     <div role="status" aria-live="polite">
-      <p v-if="!run">尚未读取任务状态。</p>
+      <p v-if="!run">点击下方按钮查看任务进度。</p>
       <template v-else
         ><StatusTag
           :label="labels[run.status]"
@@ -33,7 +33,7 @@ const labels = {
         <p>状态版本：{{ run.version }} · 读取时间：{{ run.evaluated_at }}</p>
         <p>
           {{
-            run.progress === null ? '进度未知，以实际状态为准。' : `服务端进度：${run.progress}%`
+            run.progress === null ? '进度未知，以实际状态为准。' : `处理进度：${run.progress}%`
           }}
         </p>
         <p v-if="run.status === 'succeeded'">自动处理结束不代表专业意见已形成或复核已通过。</p>
@@ -42,9 +42,9 @@ const labels = {
     </div>
     <div class="ct-button-row">
       <button type="button" :disabled="pending" @click="$emit('refresh')">重新查询状态</button
-      ><button v-if="pending" type="button" @click="$emit('stopReading')">停止状态读取</button>
+      ><button v-if="pending" type="button" @click="$emit('stopReading')">停止查询进度</button>
     </div>
-    <p class="ct-workflow__hint">停止读取只影响当前页面请求，不会取消后台任务。</p>
+    <p class="ct-workflow__hint">停止查询后，任务仍会继续运行。</p>
   </section>
 </template>
 <style scoped>

@@ -26,9 +26,9 @@ const id = useId()
 const labels = {
   selected: '已选择，尚未上传',
   queued: '等待上传',
-  uploading: '正在传输',
-  received: '服务端已接收',
-  failed: '接收失败',
+  uploading: '正在上传',
+  received: '已上传',
+  failed: '上传失败',
 }
 const busy = computed(() => props.pending || props.items.some((item) => item.state === 'uploading'))
 function progress(value: number | null | undefined) {
@@ -40,8 +40,8 @@ function progress(value: number | null | undefined) {
 <template>
   <section class="ct-capture" :aria-busy="busy" :aria-labelledby="`${id}-title`">
     <h3 :id="`${id}-title`"><Camera :size="20" aria-hidden="true" />图片采集</h3>
-    <p :id="`${id}-help`">选择、传输、服务端接收是不同阶段。接收图片后仍需保存观察并提交复核。</p>
-    <p v-if="!available" role="status">图片接收服务尚未开放。</p>
+    <p :id="`${id}-help`">先选择照片并上传，再保存观察记录、提交专家复核。</p>
+    <p v-if="!available" role="status">暂时无法上传照片。</p>
     <label :for="`${id}-files`">选择图片</label>
     <input
       :id="`${id}-files`"
@@ -80,8 +80,8 @@ function progress(value: number | null | undefined) {
             v-if="progress(item.progress) !== null"
             :value="progress(item.progress)!"
             max="100"
-            :aria-label="`${item.name}传输进度`"
-          /><span v-else>传输进度未知</span></template
+            :aria-label="`${item.name}上传进度`"
+          /><span v-else>上传进度未知</span></template
         >
         <span v-if="item.evidenceId && item.state === 'received'"
           >证据编号：{{ item.evidenceId }}</span
@@ -93,7 +93,7 @@ function progress(value: number | null | undefined) {
           :disabled="busy"
           @click="$emit('retry', item.id)"
         >
-          重试接收 {{ item.name }}
+          重试上传 {{ item.name }}
         </button>
       </li>
     </ul>

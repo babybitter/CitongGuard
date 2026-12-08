@@ -14,22 +14,22 @@ export const instanceStates = {
   escalated: '已升级',
 }
 export const subjectKinds = {
-  inspection: '巡检',
+  inspection: '巡查任务',
   observation: '观察',
   followup: '复查',
-  condition: '长期事项',
+  condition: '建筑问题记录',
 }
 export const instanceActions = {
   advance: '提交步骤',
   resume: '恢复',
   retry: '重试自动检查',
-  escalate: '升级实例',
-  cancel: '取消实例',
+  escalate: '上报处理',
+  cancel: '取消执行记录',
   human_reassign: '改派',
   human_pause: '暂停',
   human_supplement: '补充证据',
   human_sign: '提交签认',
-  human_escalate: '升级人工节点',
+  human_escalate: '上报当前步骤',
 }
 export type Action = keyof typeof instanceActions
 const number = (v: unknown) =>
@@ -122,7 +122,7 @@ export const instancesApi = {
     )
       return invalid()
     if (replay.instance_version !== instance.version)
-      throw new Error('实例已发生变化，请刷新后继续。')
+      throw new Error('这条执行记录已更新，请刷新后继续。')
     return {
       instance,
       definition: templateDefinition(replay.definition),

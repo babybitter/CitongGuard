@@ -25,13 +25,13 @@ export const statusLabels: Record<AssetStatus, string> = {
   archived: '已归档',
 }
 export const fieldLabels: Record<string, string> = {
-  code: '稳定编码',
+  code: '档案编号',
   kind: '对象类型',
   name: '名称',
   status: '状态',
-  parent_id: '所属对象',
-  parent_version: '所属对象',
-  place_id: '古建归属',
+  parent_id: '上级档案',
+  parent_version: '上级档案',
+  place_id: '所属古建筑',
   location_description: '位置说明',
   recapture_requirements: '复拍要求',
   source_reference: '资料来源',

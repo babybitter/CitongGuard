@@ -88,13 +88,13 @@ function bypassReason(step: string) {
       d.definition.steps.find((s) => s.id === r.from)?.edges.some((e) => e.target === step),
   )
   if (prior) return '跳过 · ' + label(prior.from) + '已选择「' + label(prior.target) + '」'
-  if (terminal.value) return '跳过 · 实例' + instanceStates[d!.instance.status]
+  if (terminal.value) return '跳过 · 执行记录' + instanceStates[d!.instance.status]
   return '尚未进入'
 }
 const eventNames: Record<string, string> = {
-  created: '建立实例',
-  step_resumed: '恢复实例',
-  step_retried: '重新调度',
+  created: '创建执行记录',
+  step_resumed: '恢复办理',
+  step_retried: '重新安排检查',
   job_failed: '自动检查失败',
   reassigned: '人工改派',
   paused: '人工暂停',
@@ -119,7 +119,7 @@ const matchNames = {
   matched: '一致',
   different: '与历史结果不同',
   historical: '早期记录缺少规则版本',
-  unsupported: '缺少对应版本的执行器',
+  unsupported: '暂时无法按当时的规则重新核对',
 }
 const outcomeName = (s: string) => outcomes[s as keyof typeof outcomes] || values[s] || s
 const label = (id: string) => details.value?.definition.steps.find((s) => s.id === id)?.title || id
@@ -225,7 +225,7 @@ async function createForm() {
     if (s.aborted) return
     templates.value = choices
     if (!choices.length) {
-      message.value = '当前项目没有可用于建立实例的已发布模板。'
+      message.value = '暂无已发布的工作规范。请先在“工作规范”中发布规范，再创建执行记录。'
       return
     }
     resetForm()
@@ -308,39 +308,40 @@ async function submit() {
 <template>
   <main class="ct-ui instances">
     <header>
-      <h1>SOP 实例进度</h1>
+      <h1>{{ target ? '工作执行记录详情' : '工作执行记录' }}</h1>
       <RouterLink :to="{ name: 'project-sop', params: { projectId: project } }"
-        >模板管理</RouterLink
+        >查看工作规范</RouterLink
       >
-      <RouterLink v-if="target" :to="link()">返回实例列表</RouterLink>
+      <RouterLink v-if="target" :to="link()">返回执行记录列表</RouterLink>
     </header>
-    <p v-if="!scope" role="status">当前项目未开放 SOP。</p>
+    <p>选择已发布的工作规范，按步骤办理并补充证据。打开已有记录可查看当前进度和办理历史。</p>
+    <p v-if="!scope" role="status">当前项目未开放工作执行记录。</p>
     <template v-else>
       <p v-if="busy" role="status">正在处理…</p>
       <p v-if="message" role="alert">
         {{ message }} <button :disabled="busy" @click="reload">重新读取</button>
       </p>
       <template v-if="!target">
-        <button v-if="canCreate && !mode" :disabled="busy" @click="createForm">建立实例</button>
+        <button v-if="canCreate && !mode" :disabled="busy" @click="createForm">创建执行记录</button>
         <ul>
           <li v-for="item in instances" :key="item.id">
             <RouterLink :to="link(item.id)"
               >{{ subjectKinds[item.subjectKind] }} · {{ item.subject }}</RouterLink
             >
-            · {{ instanceStates[item.status] }} · 实例 v{{ item.version }} · 模板修订
+            · {{ instanceStates[item.status] }} · 记录 v{{ item.version }} · 规范版本
             {{ item.revision }}
           </li>
         </ul>
-        <p v-if="!instances.length && !busy && !message">当前项目没有实例。</p>
-        <button v-if="cursor" :disabled="busy" @click="load(true)">更多实例</button>
+        <p v-if="!instances.length && !busy && !message">当前项目暂无执行记录。</p>
+        <button v-if="cursor" :disabled="busy" @click="load(true)">加载更多执行记录</button>
       </template>
       <article v-if="active && details">
         <h2>{{ details.definition.name }} · {{ instanceStates[active.status] }}</h2>
-        <p>实例 {{ active.id }} / v{{ active.version }} · 固定模板修订 {{ active.revision }}</p>
+        <p>执行记录 {{ active.id }} / v{{ active.version }} · 采用的规范版本 {{ active.revision }}</p>
         <p>
           {{ subjectKinds[active.subjectKind] }} {{ active.subject }} / v{{ active.subjectVersion }}
         </p>
-        <p v-if="active.reason">当前原因 · {{ outcomeName(active.reason) }}</p>
+        <p v-if="active.reason">本次结果 · {{ outcomeName(active.reason) }}</p>
         <h3>执行步骤</h3>
         <ol>
           <li v-for="step in active.steps" :key="step.generation">
@@ -369,23 +370,23 @@ async function submit() {
         </div>
       </article>
       <form v-if="mode" @submit.prevent="submit">
-        <h3>{{ mode === 'create' ? '建立实例' : instanceActions[mode] }}</h3>
+        <h3>{{ mode === 'create' ? '创建执行记录' : instanceActions[mode] }}</h3>
         <template v-if="mode === 'create'">
           <label
-            >已发布模板<select v-model="templateId" required>
+            >已发布的规范<select v-model="templateId" required>
               <option v-for="t in templates" :key="t.template_id" :value="t.template_id">
                 {{ t.name }} · 修订 {{ t.active_revision }}
               </option>
             </select></label
           >
           <label
-            >业务类型<select v-model="subjectKind">
+            >关联记录类型<select v-model="subjectKind">
               <option v-for="(name, k) in subjectKinds" :value="k" :key="k">{{ name }}</option>
             </select></label
           >
-          <label>业务对象编号<input required v-model.trim="subjectId" maxlength="36" /></label>
+          <label>关联记录编号<input required v-model.trim="subjectId" maxlength="36" /></label>
           <label
-            >业务对象版本<input required v-model.trim="subjectVersion" pattern="[1-9][0-9]*"
+            >关联记录版本<input required v-model.trim="subjectVersion" pattern="[1-9][0-9]*"
           /></label>
         </template>
         <label v-if="mode === 'advance' && branch"
@@ -408,7 +409,7 @@ async function submit() {
         <fieldset v-if="['advance', 'human_supplement', 'human_sign'].includes(mode)">
           <legend>步骤证据</legend>
           <p>
-            模板要求 · {{ current?.required_evidence.map((k) => evidenceNames[k] || k).join('、') }}
+            规范要求 · {{ current?.required_evidence.map((k) => evidenceNames[k] || k).join('、') }}
           </p>
           <div v-for="(e, index) in evidence" :key="index" class="evidence">
             <label
@@ -430,18 +431,18 @@ async function submit() {
         <label>操作理由<textarea v-model.trim="reason" maxlength="2000" required /></label>
         <div class="actions">
           <button :disabled="busy || (mode === 'human_supplement' && !evidence.length)">
-            确认提交</button
+            {{ mode === 'create' ? '创建执行记录' : instanceActions[mode] }}</button
           ><button type="button" :disabled="busy" @click="resetForm">放弃编辑</button>
         </div>
       </form>
       <template v-if="details">
-        <h3>规则回放</h3>
-        <p v-if="!details.replays.length">尚无已执行的转移规则。</p>
+        <h3>步骤流转依据</h3>
+        <p v-if="!details.replays.length">尚无可查看的步骤流转记录。</p>
         <ol>
           <li v-for="r in details.replays" :key="r.event">
             {{ label(r.from) }} → {{ label(r.target) }} · {{ matchNames[r.verdict] }}
             <span v-if="r.version">
-              · {{ r.version }} · {{ r.predicate ? '命中条件' : '默认出口' }}</span
+              · {{ r.version }} · {{ r.predicate ? '符合条件' : '按默认步骤办理' }}</span
             >
             <span v-for="[k, v] in r.facts" :key="k">
               · {{ facts[k as keyof typeof facts] || k }} {{ values[v!] || v }}</span

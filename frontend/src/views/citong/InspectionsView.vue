@@ -145,7 +145,7 @@ async function afterSubmission() {
       )
   }
   clearForm()
-  notice.value = '服务端已确认提交，正在重新读取巡检任务。'
+  notice.value = '提交已确认，正在刷新巡查任务。'
   await read()
 }
 function openWorkbench() {
@@ -268,7 +268,7 @@ function restricted(failure: unknown) {
   detail.state.status = 'denied'
   pager.state.status = 'denied'
   if (failure.status === 401) {
-    workspace.invalidateSession('会话已失效，当前采集照片与草稿已清除，请重新登录。')
+    workspace.invalidateSession('登录已过期，当前采集照片与草稿已清除，请重新登录。')
     void router.replace({
       name: 'login',
       query: { returnToKey: 'inspections', projectId: String(route.params.projectId) },
@@ -408,7 +408,7 @@ function removePhoto(photo: DraftPhoto) {
     photo.attempt &&
     !photo.attempt.result &&
     !window.confirm(
-      '该图片可能已被服务端接收。移除只清除当前页面选择，不能撤销服务端操作；需要核对时请先重试。仍要移除吗？',
+      '照片可能已上传。移除只会清除本页选择。若需确认上传结果，请先核对。仍要移除吗？',
     )
   )
     return
@@ -422,7 +422,7 @@ function correctPhoto(photo: DraftPhoto) {
   if (busy.value || !photo.attempt || !canCorrectUpload(photo.attempt)) return
   photo.attempt = null
   photos.value = [...photos.value]
-  notice.value = '上次初始化请求已明确被拒绝，可修正采集信息后重新准备。'
+  notice.value = '上次上传未获接受。请检查拍摄信息后重试。'
   error.value = null
 }
 function validate() {
@@ -454,7 +454,7 @@ function saveDraft() {
 function discard() {
   if (
     busy.value ||
-    !window.confirm('清除当前点位的文字、照片选择和暂存草稿？已接收的服务端图片不会因此删除。')
+    !window.confirm('清除当前点位的文字、照片选择和暂存草稿？已上传的照片仍会保留。')
   )
     return
   if (key.value) captureDrafts.remove(key.value)
@@ -572,7 +572,7 @@ async function retryIngestion(photo: DraftPhoto) {
 }
 function stopUpload() {
   uploadRequest?.abort()
-  notice.value = '已停止等待，服务端状态可能已改变；请使用原图片的核对并重试。'
+  notice.value = '已停止等待。图片可能已上传，请在原照片旁点击“核对并重试上传”。'
 }
 onMounted(() => {
   expiryTimer = setInterval(() => {
@@ -603,13 +603,14 @@ onBeforeUnmount(() => {
     <header class="ct-inspections__header">
       <h1>
         <ClipboardList :size="26" aria-hidden="true" />{{
-          isDetail ? '巡检任务与人工采集' : '我的巡检'
+          isDetail ? '巡查任务详情' : '日常巡查'
         }}
       </h1>
       <button v-if="isDetail" type="button" @click="openTask()">
         <ArrowLeft :size="16" aria-hidden="true" />返回任务列表
       </button>
     </header>
+    <p>{{ isDetail ? '选择观察点，填写现场情况并上传照片。保存观察记录后，即可提交专家复核。' : '按负责人或状态查找任务，打开任务后可查看观察点和拍摄要求。' }}</p>
     <p v-if="notice" role="status" class="ct-notice">{{ notice }}</p>
     <p v-if="feedback" role="alert">
       {{ feedback.message
@@ -654,7 +655,7 @@ onBeforeUnmount(() => {
       <ul class="ct-task-list">
         <li v-for="item in visible" :key="item.id">
           <button type="button" class="ct-task" @click="openTask(item.id)">
-            <span>巡检任务 {{ item.id.slice(0, 8) }}</span
+            <span>巡查任务 {{ item.id.slice(0, 8) }}</span
             ><StatusTag
               :label="stateLabels[item.state]"
               :tone="item.state === 'draft' ? 'pending' : 'neutral'"
@@ -668,7 +669,7 @@ onBeforeUnmount(() => {
                 item.state === 'draft'
               "
               class="ct-overdue"
-              >截至本次刷新时已超期，接收图片前需负责人核对</span
+              >截至本次刷新时已逾期，上传照片前请联系负责人</span
             >
           </button>
         </li>
@@ -689,10 +690,10 @@ onBeforeUnmount(() => {
           :label="stateLabels[execution.state]"
           :tone="execution.state === 'draft' ? 'pending' : 'neutral'"
         />
-        <p>计划编码：{{ detail.state.data.plan.code }} · 期限：{{ time(execution.due_at) }}</p>
+        <p>计划编号：{{ detail.state.data.plan.code }} · 期限：{{ time(execution.due_at) }}</p>
         <p>{{ detail.state.data.plan.scope_description }}</p>
         <p class="ct-muted">任务编号：{{ execution.id }} · 当前版本 {{ execution.version }}</p>
-        <button type="button" @click="openWorkbench">前往人工巡检工作台</button>
+        <button type="button" @click="openWorkbench">前往现场观察记录</button>
         <label
           >选择观察点<select :value="selectedPointId" :disabled="busy" @change="switchPoint">
             <option
@@ -731,7 +732,7 @@ onBeforeUnmount(() => {
         </button>
       </section>
       <p v-if="!canCapture" class="ct-notice">
-        此任务当前只读。分派给本人的待采集或待补充任务可填写观察和接收图片。
+        此任务当前只读。你可以为分派给自己的待采集或待补充任务填写观察、上传照片。
       </p>
       <form
         v-else
@@ -741,7 +742,7 @@ onBeforeUnmount(() => {
         @submit.prevent="saveDraft"
       >
         <h2>现场观察与图片</h2>
-        <p>接收图片后，在下方人工巡检工作台保存观察、选择图片用途并提交复核。</p>
+        <p>上传照片后，在下方“现场观察记录”中保存观察、选择照片用途，再提交专家复核。</p>
         <FormField
           id="capture-material"
           label="材质说明"
@@ -813,8 +814,8 @@ onBeforeUnmount(() => {
             captureFields.some((field) => !!fieldErrors[field.key]) || !!fieldErrors.capturedAt
           "
         >
-          <summary>采集时间与依据（上传前必填依据）</summary>
-          <p>填写已有记录编号，不将填写这些编号等同许可已通过。</p>
+          <summary>拍摄时间与上传依据</summary>
+          <p>上传前请填写已有的许可和依据编号，许可是否有效需单独核对。</p>
           <FormField
             v-for="field in captureFields"
             :id="`capture-${field.key}`"
@@ -840,7 +841,7 @@ onBeforeUnmount(() => {
                 type="datetime-local"
                 :disabled="busy || metadataLocked" /></template></FormField
           ><label
-            >时间确定性<select v-model="form.timeCertainty" :disabled="busy || metadataLocked">
+            >拍摄时间依据<select v-model="form.timeCertainty" :disabled="busy || metadataLocked">
               <option value="estimated">估计时间</option>
               <option value="known">已核对时间</option>
             </select></label
@@ -848,7 +849,7 @@ onBeforeUnmount(() => {
           <p v-if="metadataLocked">已开始上传的采集信息固定保留，重试不会替换原请求内容。</p>
         </details>
         <fieldset :disabled="busy || metadataLocked" class="ct-quality">
-          <legend>图片质量人工检查</legend>
+          <legend>检查照片质量</legend>
           <p>以下是人工填写的采集提示，不是自动诊断；标尺存在也不代表已完成尺度标定。</p>
           <label
             >清晰度<select v-model="form.sharpness">
@@ -922,22 +923,22 @@ onBeforeUnmount(() => {
                 :disabled="busy"
                 @click="upload(photo.id)"
               >
-                接收这张图片</button
+                上传这张照片</button
               ><button
                 v-else-if="!photo.attempt.result"
                 type="button"
                 :disabled="busy"
                 @click="upload(photo.id)"
               >
-                核对并重试</button
+                核对并重试上传</button
               ><button type="button" :disabled="busy" @click="removePhoto(photo)">
-                移除本页选择
+                移除选中的照片
               </button>
             </div>
-            <section v-if="photo.ingestion" class="ct-image-result" aria-label="图片接入结果">
+            <section v-if="photo.ingestion" class="ct-image-result" aria-label="照片处理结果">
               <p>
                 原件：{{ photo.ingestion.original?.width }} ×
-                {{ photo.ingestion.original?.height }} 像素；规范化：{{
+                {{ photo.ingestion.original?.height }} 像素；处理后：{{
                   photo.ingestion.normalized?.width
                 }}
                 × {{ photo.ingestion.normalized?.height }} 像素。
@@ -948,7 +949,7 @@ onBeforeUnmount(() => {
                     ? time(photo.ingestion.capture_time.captured_at)
                     : '未知'
                 }}（{{
-                  { unknown: '来源未知', manual: '人工填写', exif: '图片元数据' }[
+                  { unknown: '来源未知', manual: '人工填写', exif: '照片自带信息' }[
                     photo.ingestion.capture_time.capture_time_source
                   ]
                 }}）
@@ -966,7 +967,7 @@ onBeforeUnmount(() => {
               :disabled="busy"
               @click="retryIngestion(photo)"
             >
-              读取图片接入提示（不会重新上传）
+              查看照片处理结果
             </button>
           </li>
         </ul>
@@ -977,8 +978,8 @@ onBeforeUnmount(() => {
         </div>
         <p class="ct-draft-note">
           仅当前标签页，刷新或关闭后丢失，30
-          分钟到期。退出登录、切换项目或授权变化也会清除。未实现离线自动同步；暂存不会将观察文字保存到服务器。{{
-            savedUntil ? `本次暂存到期：${time(new Date(savedUntil).toISOString())}` : ''
+          分钟到期。退出登录、切换项目或授权变化也会清除。暂存只保存在此页。要将文字保存到项目中，请在现场观察记录中保存。{{
+            savedUntil ? `草稿到期时间：${time(new Date(savedUntil).toISOString())}` : ''
           }}
         </p>
       </form>

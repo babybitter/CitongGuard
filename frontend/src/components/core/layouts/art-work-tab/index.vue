@@ -44,7 +44,7 @@
             class="text-base mr-1 group-hover:text-theme"
             :class="item.path === activeTab ? 'text-theme' : 'text-g-600'"
           />
-          {{ item.customTitle || formatMenuTitle(item.title) }}
+          {{ item.customTitle || formatSavedPageTitle(router, item.path, item.title) }}
           <span
             v-if="list.length > 1 && !item.fixedTab"
             class="inline-flex flex-cc relative ml-0.5 p-1 rounded-full tad-200 hover:bg-g-200"
@@ -91,7 +91,7 @@
 
   import { useWorktabStore } from '@/store/modules/worktab'
   import { useUserStore } from '@/store/modules/user'
-  import { formatMenuTitle } from '@/utils/router'
+  import { formatSavedPageTitle } from '@/utils/router'
   import { useSettingStore } from '@/store/modules/setting'
   import { MenuItemType } from '../../others/art-menu-right/index.vue'
   import { useCommon } from '@/hooks/core/useCommon'

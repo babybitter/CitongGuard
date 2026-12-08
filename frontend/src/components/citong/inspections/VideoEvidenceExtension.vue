@@ -66,11 +66,11 @@ const statusLabels: Record<
   { label: string; tone: 'neutral' | 'information' | 'pending' | 'success' | 'error' }
 > = {
   registered: { label: '已登记待上传', tone: 'neutral' },
-  staged: { label: '已就绪待抽帧', tone: 'information' },
-  extracting: { label: '后台抽帧中', tone: 'pending' },
-  extracted: { label: '候选帧已提取', tone: 'success' },
-  failed: { label: '抽帧失败', tone: 'error' },
-  cancelled: { label: '抽帧已取消', tone: 'neutral' },
+  staged: { label: '待提取画面', tone: 'information' },
+  extracting: { label: '正在提取画面', tone: 'pending' },
+  extracted: { label: '画面已提取，可选择', tone: 'success' },
+  failed: { label: '画面提取失败', tone: 'error' },
+  cancelled: { label: '已取消提取', tone: 'neutral' },
 }
 
 const errorDisplay = computed(() => {
@@ -88,7 +88,7 @@ function handleFailure(err: unknown) {
   ) {
     unavailableReason.value =
       failureFeedback(err).message ||
-      '可选视频抽帧扩展已关闭或尚未就绪，可继续使用核心图片采集与观察记录流程。'
+      '暂时无法从视频提取画面，可继续上传照片并填写观察记录。'
     error.value = null
     return
   }
@@ -159,7 +159,7 @@ function chooseFile(event: Event) {
   }
   const lower = picked.name.toLowerCase()
   if (!lower.endsWith('.mp4') && !lower.endsWith('.mov')) {
-    notice.value = '仅支持 .mp4 或 .mov 视频扩展。'
+    notice.value = '请选择 MP4 或 MOV 格式的视频。'
     return
   }
   file.value = picked
@@ -227,7 +227,7 @@ async function uploadAndExtract() {
     )
     activeVideoId.value = extracting.id
     file.value = null
-    notice.value = '已提交后台定间隔抽帧，请刷新读取候选帧；未选中前不会进入正式观测。'
+    notice.value = '已开始提取画面。刷新查看结果，核对后可选为观察证据。'
     await refresh()
   } catch (err) {
     handleFailure(err)
@@ -254,7 +254,7 @@ async function restartExtract() {
       props.csrf,
       `video-reext-${crypto.randomUUID()}`,
     )
-    notice.value = '已按当前参数重新提交抽帧任务。'
+    notice.value = '已按所选间隔重新提取画面。'
     await refresh()
   } catch (err) {
     handleFailure(err)
@@ -279,7 +279,7 @@ async function cancelExtract() {
       props.csrf,
       `video-cancel-${crypto.randomUUID()}`,
     )
-    notice.value = '已取消本次抽帧并登记状态；如需使用可调整参数后重新抽帧。'
+    notice.value = '已取消提取。需要时可调整间隔，重新提取画面。'
     await refresh()
   } catch (err) {
     handleFailure(err)
@@ -299,7 +299,7 @@ function toggleFrame(frameId: string) {
 async function confirmSelection() {
   if (!activeVideo.value || busy.value || !checkedFrameIds.value.length) return
   if (!selectionReason.value.trim()) {
-    notice.value = '请填写人工选帧说明理由。'
+    notice.value = '请说明为什么选用这些画面。'
     return
   }
   busy.value = true
@@ -322,7 +322,7 @@ async function confirmSelection() {
     lastSelection.value = result
     checkedFrameIds.value = []
     selectionReason.value = ''
-    notice.value = `已确认选入 ${result.selected_frame_count} 帧（共享 ${result.independent_sample_group_count} 个独立样本分组），不会将连续帧夸大为独立现场样本。`
+    notice.value = `已确认选入 ${result.selected_frame_count} 帧（共享 ${result.independent_sample_group_count} 组独立样本）。同一视频的连续画面按一组统计。`
     emit('selected', {
       videoId: activeVideo.value.id,
       selectedFrameIds: result.selected_frame_ids,
@@ -355,19 +355,17 @@ watch(
 </script>
 
 <template>
-  <section class="ct-video-ext" aria-label="可选视频抽帧与证据选择">
+  <section class="ct-video-ext" aria-label="视频画面取证">
     <div class="ct-video-ext__header">
       <button type="button" :aria-expanded="open" :disabled="disabled" @click="toggle">
         <Film :size="18" aria-hidden="true" />
-        {{ open ? '收起可选视频抽帧扩展' : '打开可选视频抽帧扩展（P2）' }}
+        {{ open ? '收起视频取证' : '从视频选取画面' }}
       </button>
     </div>
 
     <div v-if="open" class="ct-video-ext__body">
       <p class="ct-muted">
-        可选扩展：仅接受 MP4 / MOV（上限 50 MiB、120 秒、60
-        帧）。抽取画面仅作为衍生候选帧，必须人工核对时间戳与来源并确认选帧后方可作为正式观察依据；同视频连续帧共享同一
-        <code>sample_group_key</code> 与 <code>series_id</code>，不会作为多个独立样本扩大覆盖指标。
+        上传 MP4 或 MOV 视频（最多 50 MiB、120 秒），按间隔提取最多 60 张画面。请核对拍摄时间和来源，再选作观察证据。同一视频的连续画面按一组样本统计。
       </p>
 
       <p v-if="unavailableReason" class="ct-notice" role="status">
@@ -382,9 +380,9 @@ watch(
           <label
             >来源类型
             <select v-model="sourceKind" :disabled="busy || !available">
-              <option value="field_record">现场授权视频（field_record）</option>
-              <option value="user_provided">用户提供录像（user_provided）</option>
-              <option value="generated_fixture">受控测试样片（generated_fixture）</option>
+              <option value="field_record">已获授权的现场视频</option>
+              <option value="user_provided">用户提供的录像</option>
+              <option value="generated_fixture">测试用样片</option>
             </select>
           </label>
           <label
@@ -392,13 +390,13 @@ watch(
             <input
               v-model="sourceReference"
               maxlength="240"
-              placeholder="例如：SITE-001 巡检授权录像编号"
+              placeholder="例如：SITE-001 巡查录像授权编号"
               :disabled="busy || !available"
             />
           </label>
           <div class="ct-video-ext__params">
             <label
-              >定间隔（秒）
+              >提取间隔（秒）
               <input
                 v-model.number="intervalSeconds"
                 type="number"
@@ -409,7 +407,7 @@ watch(
               />
             </label>
             <label
-              >单次最大帧数
+              >最多提取画面数
               <input
                 v-model.number="maxFrames"
                 type="number"
@@ -431,15 +429,15 @@ watch(
           </label>
           <div class="ct-button-row">
             <button type="button" :disabled="busy || !available || !file" @click="uploadAndExtract">
-              上传并定间隔抽帧{{ file ? `（${file.name}）` : '' }}
+              上传视频并提取画面{{ file ? `（${file.name}）` : '' }}
             </button>
-            <button type="button" :disabled="busy" @click="refresh">刷新视频与候选帧</button>
+            <button type="button" :disabled="busy" @click="refresh">刷新视频和画面</button>
           </div>
         </div>
 
         <div v-if="summary" class="ct-video-ext__summary">
-          <strong>样本分组汇总（防连续帧膨胀）：</strong>
-          候选帧 {{ summary.candidate_frame_count }} 张 · 已正式选入
+          <strong>视频取证统计：</strong>
+          待选及已处理画面 {{ summary.candidate_frame_count }} 张 · 已正式选入
           {{ summary.selected_frame_count }} 帧 · 独立样本分组
           {{ summary.independent_sample_group_count }} 组
         </div>
@@ -465,13 +463,13 @@ watch(
             />
             <span>编号：{{ activeVideo.id }} · 版本 v{{ activeVideo.version }}</span>
             <span
-              >编码：{{ activeVideo.codec_name || '未知' }} · VFR：{{
+              >编码：{{ activeVideo.codec_name || '未知' }} · 可变帧率：{{
                 activeVideo.is_vfr === true ? '是' : activeVideo.is_vfr === false ? '否' : '待检测'
               }}</span
             >
-            <span>序列组：{{ activeVideo.sample_group_key }}</span>
+            <span>样本组编号：{{ activeVideo.sample_group_key }}</span>
             <span v-if="activeVideo.last_error_code"
-              >最近错误码：{{ activeVideo.last_error_code }}</span
+              >最近一次错误编号：{{ activeVideo.last_error_code }}</span
             >
             <div class="ct-button-row">
               <button
@@ -480,7 +478,7 @@ watch(
                 :disabled="busy || !available"
                 @click="cancelExtract"
               >
-                取消抽帧
+                取消提取
               </button>
               <button
                 v-if="['staged', 'failed', 'cancelled', 'extracted'].includes(activeVideo.status)"
@@ -488,7 +486,7 @@ watch(
                 :disabled="busy || !available"
                 @click="restartExtract"
               >
-                重新按参数抽帧
+                按当前设置重新提取
               </button>
             </div>
           </div>
@@ -504,14 +502,14 @@ watch(
                   @change="toggleFrame(frame.id)"
                 />
                 <span>
-                  第 {{ frame.frame_index }} 帧 · {{ frame.timestamp_ms }} ms（PTS
+                  第 {{ frame.frame_index }} 帧 · {{ frame.timestamp_ms }} 毫秒（播放时间
                   {{ frame.pts_seconds.toFixed(2) }}s）· {{ frame.width }}×{{ frame.height }}
                 </span>
               </label>
               <StatusTag
                 :label="
                   frame.status === 'candidate'
-                    ? '仅候选（未入观测）'
+                    ? '待选择'
                     : frame.status === 'selected'
                       ? '已选为正式证据'
                       : '已作废'
@@ -525,7 +523,7 @@ watch(
                 "
               />
               <span class="ct-muted">
-                SHA-256: {{ frame.frame_sha256.slice(0, 12) }}… · 分组 {{ frame.sample_group_key }}
+                文件校验值（SHA-256）： {{ frame.frame_sha256.slice(0, 12) }}… · 分组 {{ frame.sample_group_key }}
               </span>
             </li>
           </ul>
@@ -535,7 +533,7 @@ watch(
             class="ct-video-ext__confirm"
           >
             <label
-              >选帧依据理由（将写入只追加选帧审计）
+              >选用理由（将作为操作记录保留）
               <input
                 v-model="selectionReason"
                 maxlength="500"
@@ -548,7 +546,7 @@ watch(
               :disabled="busy || !checkedFrameIds.length || !selectionReason.trim()"
               @click="confirmSelection"
             >
-              确认选帧进入观察证据（已勾 {{ checkedFrameIds.length }} 帧）
+              将所选画面用作观察证据（已选 {{ checkedFrameIds.length }} 帧）
             </button>
           </div>
         </div>

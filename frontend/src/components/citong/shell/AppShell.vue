@@ -36,7 +36,7 @@ const stateText = computed(
       ready: '',
       loading: '正在获取当前项目的访问权限…',
       empty: '当前没有可访问的项目。请联系项目负责人确认安排。',
-      stale: '项目权限已变化，请重新获取当前访问范围。',
+      stale: '项目权限已变化，请重新加载项目。',
       failed: '暂时无法获取项目，请重试。',
       denied: '当前没有访问此项目的权限。请返回可访问的项目。',
       unavailable: '当前项目的工作页面暂未开放。请联系项目负责人确认工作安排。',
@@ -120,8 +120,8 @@ onBeforeUnmount(() => desktop?.removeEventListener('change', resized))
     <a class="ct-shell__skip" :href="`#${id}-content`">跳到主要内容</a>
     <aside class="ct-shell__sidebar" aria-label="工作空间">
       <BrandMark :symbol-approved="symbolApproved" />
-      <span class="ct-shell__brand-note">让保护有据可循</span>
-      <p class="ct-shell__section-name">古建巡检与复核</p>
+      <span class="ct-shell__brand-note">古建筑保护管理</span>
+      <p class="ct-shell__section-name">项目工作</p>
       <ShellNavigation :entries="navigation" :blocked="revalidating" @navigate="navigate" />
     </aside>
     <div class="ct-shell__workspace">
@@ -176,7 +176,7 @@ onBeforeUnmount(() => desktop?.removeEventListener('change', resized))
           <template v-if="context.state !== 'ready'">
             <p>{{ stateText }}</p>
             <button v-if="context.state !== 'loading'" type="button" @click="emit('retryContext')">
-              重新获取
+              重新加载
             </button>
           </template>
         </div>

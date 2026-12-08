@@ -10,10 +10,10 @@
     <RouterView v-if="isUtilityRoute" />
     <main v-else-if="state.sessionState === 'logout-unconfirmed'" class="ct-ui ct-standalone">
       <BrandMark />
-      <h1>退出尚未确认</h1>
+      <h1>正在核对退出结果</h1>
       <p role="alert">{{ state.notice }}</p>
       <div class="ct-button-row">
-        <button class="ct-primary-button" type="button" @click="logout(true)">重试退出</button>
+        <button class="ct-primary-button" type="button" @click="logout(true)">再次退出登录</button>
         <button type="button" @click="returnLogin">返回登录</button>
       </div>
     </main>
@@ -29,11 +29,11 @@
     >
       <BrandMark />
       <h1>暂时无法确认登录状态</h1>
-      <p role="alert">登录服务无法连接。请检查网络后重试，或进入离线 AI 演示与科普工作台。</p>
+      <p role="alert">请检查网络后重新连接。你也可以先体验 AI 辅助巡查。</p>
       <div class="ct-button-row">
         <button class="ct-primary-button" type="button" @click="retry">重新连接</button>
         <button type="button" @click="returnLogin">前往登录</button>
-        <button type="button" @click="openShowcase">AI 病害科普工作台</button>
+        <button type="button" @click="openShowcase">体验 AI 辅助巡查</button>
       </div>
     </main>
     <RouterView v-else />
@@ -129,7 +129,7 @@
     if (
       !retryExit &&
       captureDrafts.hasSaved() &&
-      !window.confirm('退出登录将清除本标签页暂存的巡检草稿和照片选择。确定退出吗？')
+      !window.confirm('退出登录将清除本标签页暂存的巡查草稿和照片选择。确定退出吗？')
     ) {
       return
     }

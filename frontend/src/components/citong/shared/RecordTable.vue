@@ -62,7 +62,7 @@ function text(value: unknown) {
       </table>
     </div>
     <p v-if="evaluatedAt && ['ready', 'stale', 'empty'].includes(state)" class="ct-records__meta">
-      读取时间：{{ evaluatedAt }} · 当前已读取 {{ rows.length }} 条
+      读取时间：{{ evaluatedAt }} · 已加载 {{ rows.length }} 条
     </p>
     <button
       v-if="hasNext && ['ready', 'stale'].includes(state)"
@@ -70,7 +70,7 @@ function text(value: unknown) {
       :disabled="pending"
       @click="$emit('next')"
     >
-      {{ pending ? '正在读取…' : '读取下一页' }}
+      {{ pending ? '正在读取…' : '加载下一页' }}
     </button>
   </section>
 </template>

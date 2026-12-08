@@ -18,12 +18,12 @@ const content = computed(
   () =>
     (
       ({
-        idle: ['等待查询', '选择当前项目与查询范围后读取。', Info],
-        loading: ['正在读取', '请稍候。', Clock3],
-        ready: ['已读取', '以下内容来自当前查询。', Info],
-        empty: ['当前范围没有记录', '可调整筛选条件；没有记录不代表不存在病害。', Search],
+        idle: ['尚未查询', '请选择项目和要查看的范围。', Info],
+        loading: ['正在加载', '请稍候。', Clock3],
+        ready: ['已读取', '已显示本次查询结果。', Info],
+        empty: ['当前范围没有记录', '可调整筛选条件后再查看。建筑现状仍需现场核实。', Search],
         stale: ['内容尚未更新', '以下保留上次读取的内容，请刷新后再操作。', Clock3],
-        failed: ['读取未完成', '请检查连接后重试。', CircleAlert],
+        failed: ['暂时无法加载', '请检查连接后重试。', CircleAlert],
         denied: ['当前内容不可访问', '请返回已授权的工作区或联系项目管理员。', LockKeyhole],
       }) as const
     )[props.state],
@@ -39,7 +39,7 @@ const content = computed(
         <p v-if="requestId" class="ct-meta">请求编号：{{ requestId }}</p>
       </div>
       <button v-if="retryable" type="button" :disabled="pending" @click="$emit('retry')">
-        {{ pending ? '正在重试…' : '重新读取' }}
+        {{ pending ? '正在重试…' : '重新加载' }}
       </button>
     </div>
   </section>

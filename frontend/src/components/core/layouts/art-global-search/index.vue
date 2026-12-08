@@ -60,7 +60,7 @@
               @click="searchGoPage(item)"
               @mouseenter="highlightOnHoverHistory(index)"
             >
-              {{ formatMenuTitle(item.meta.title) }}
+              {{ formatSavedPageTitle(router, item.path, item.meta.title) }}
               <div
                 class="size-5 selected-icon select-none rounded-full text-g-500 flex-cc c-p"
                 @click.stop="deleteHistory(index)"
@@ -99,12 +99,13 @@
   import { Search } from '@element-plus/icons-vue'
   import { mittBus } from '@/utils/sys'
   import { useMenuStore } from '@/store/modules/menu'
-  import { formatMenuTitle } from '@/utils/router'
+  import { formatMenuTitle, formatSavedPageTitle } from '@/utils/router'
   import { handleMenuJump } from '@/utils/navigation'
   import { type ScrollbarInstance } from 'element-plus'
 
   defineOptions({ name: 'ArtGlobalSearch' })
 
+  const router = useRouter()
   const userStore = useUserStore()
   const { menuList } = storeToRefs(useMenuStore())
 

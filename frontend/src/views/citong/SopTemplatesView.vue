@@ -38,6 +38,14 @@ const scope = computed(() =>
     ? [project.value, ws.account.id, ws.capabilities.authorization_version].join(':')
     : '',
 )
+const definitionFields: Record<string, string> = {
+  family: '规范类别',
+  name: '规范名称',
+  applicable_scope: '适用范围',
+  professional_scope: '专业范围',
+  source_basis: '编制依据',
+  start: '第一步',
+}
 const states = {
   draft: '草稿',
   in_review: '待复核',
@@ -75,10 +83,11 @@ const stepTitles = computed(
   () => new Map(doc.value?.definition.steps.map((step) => [step.id, step.title])),
 )
 function stepLabel(id: string) {
-  return `${stepTitles.value.get(id) ?? id}（${id}）`
+  const title = stepTitles.value.get(id)
+  return title ? `${title}（${id}）` : id
 }
 function edgeLabel(edge: SopDefinition['steps'][number]['edges'][number], length: number) {
-  if (!edge.when) return length === 1 ? '完成此步' : '其余取值'
+  if (!edge.when) return length === 1 ? '完成此步' : '其他情况'
   const rule = edge.when
   return `${facts[rule.fact]}${rule.op === 'eq' ? '为' : '不为'}「${values[rule.value] ?? rule.value}」`
 }
@@ -87,7 +96,7 @@ const unsaved = computed(
   () => editing.value || !!reason.value || !!impact.value || !!uncertain.value,
 )
 const guard = registerNavigationGuard(
-  () => !busy.value && (!unsaved.value || window.confirm('模板改动或操作说明尚未保存，确认离开？')),
+  () => !busy.value && (!unsaved.value || window.confirm('规范内容或操作说明尚未保存，确认离开？')),
   () => busy.value || unsaved.value,
 )
 function wipe() {
@@ -188,7 +197,7 @@ function parsed(): unknown {
   try {
     return JSON.parse(editor.value)
   } catch {
-    throw new Error('模板 JSON 语法有误，请核对引号、括号与逗号。')
+    throw new Error('规范文本格式有误，请检查引号、括号和逗号。')
   }
 }
 async function getExamples() {
@@ -200,7 +209,7 @@ async function getExamples() {
 async function validate() {
   await run(async (s) => {
     const steps = await sopApi.validate(project.value, parsed(), ws.csrf!, s)
-    if (!s.aborted) notice.value = `服务端校验通过，共 ${steps} 个步骤。`
+    if (!s.aborted) notice.value = `规范检查通过，共 ${steps} 个步骤。`
   })
 }
 async function diff() {
@@ -264,7 +273,7 @@ async function apply(action: SopAction | 'create') {
     comparison.value = null
     if (!target.value) destination = result.template_id
     else {
-      notice.value = '操作已记录。'
+      notice.value = '规范变更已保存。'
       doc.value = null
       const updated = await sopApi.read(project.value, target.value, null, s)
       if (!s.aborted) doc.value = updated
@@ -295,15 +304,16 @@ onBeforeUnmount(() => {
 <template>
   <main class="ct-ui sop">
     <header>
-      <h1>SOP 模板管理</h1>
+      <h1>{{ route.meta.title }}</h1>
+      <p>查看每项工作的办理顺序、负责人和所需证据。规范发布后，可按该版本创建执行记录。</p>
       <RouterLink
         v-if="scope && !busy"
         :to="{ name: 'sop-instances', params: { projectId: project } }"
-        >实例进度与办理</RouterLink
+        >查看工作执行记录</RouterLink
       >
-      <RouterLink v-if="target" :to="link()">返回模板列表</RouterLink>
+      <RouterLink v-if="target" :to="link()">返回规范列表</RouterLink>
     </header>
-    <p v-if="!scope" role="status">当前项目未开放模板管理。</p>
+    <p v-if="!scope" role="status">当前项目未开放工作规范。</p>
     <template v-else>
       <p v-if="busy" role="status">正在处理…</p>
       <p v-if="error" role="alert">
@@ -311,17 +321,17 @@ onBeforeUnmount(() => {
       </p>
       <p v-if="notice" role="status">{{ notice }}</p>
       <template v-if="!target">
-        <p v-if="!items.length && !busy && !error">当前没有可读模板。</p>
+        <p v-if="!items.length && !busy && !error">暂无可查看的工作规范。</p>
         <ul>
           <li v-for="row in items" :key="row.template_id">
             <RouterLink :to="link(row.template_id)">{{ row.name }}</RouterLink> ·
-            {{ states[row.state] }} · 内容修订 {{ row.revision }} · 当前生效修订
+            {{ states[row.state] }} · 内容版本 {{ row.revision }} · 当前生效版本
             {{ row.active_revision || '无' }}
           </li>
         </ul>
-        <button v-if="cursor" :disabled="busy" @click="load(true)">更多模板</button>
+        <button v-if="cursor" :disabled="busy" @click="load(true)">加载更多规范</button>
         <button v-if="canCreate && !editing" :disabled="busy" @click="getExamples">
-          选择草案以创建模板
+          选择草案，新建工作规范
         </button>
         <button v-for="d in examples" v-show="!editing" :key="d.family" @click="edit(d)">
           {{ d.name }}
@@ -333,7 +343,7 @@ onBeforeUnmount(() => {
           {{ version ? '历史状态' : '当前状态' }}：{{ states[doc.state] }} · 记录 v{{
             doc.version
           }}
-          · 内容修订 {{ doc.revision }} · {{ version ? '当时生效修订' : '当前生效修订' }}
+          · 内容版本 {{ doc.revision }} · {{ version ? '当时生效版本' : '当前生效版本' }}
           {{ doc.active_revision || '无' }}
         </p>
         <p>{{ doc.definition.applicable_scope }}</p>
@@ -344,15 +354,15 @@ onBeforeUnmount(() => {
         </p>
         <p>影响范围 {{ doc.impact_scope }}</p>
         <p v-if="doc.action === 'publish'">
-          本次发布时，原生效修订有
-          {{ doc.affected_bindings }} 个已绑定实例。已有实例沿用绑定的内容修订。
+          本次发布时，仍使用旧版规范的执行记录有
+          {{ doc.affected_bindings }} 条。这些记录继续按旧版规范办理。
         </p>
         <p v-else-if="doc.action === 'disable'">
-          本次停用时，原生效修订有
-          {{ doc.affected_bindings }} 个已绑定实例。已有实例保留原修订，停用期间暂停新绑定。
+          本次停用时，使用此版规范的执行记录有
+          {{ doc.affected_bindings }} 条。已有记录按原版本办理，停用期间无法按此规范创建记录。
         </p>
-        <p>入口步骤：{{ stepLabel(doc.definition.start) }}</p>
-        <ol aria-label="模板步骤">
+        <p>第一步：{{ stepLabel(doc.definition.start) }}</p>
+        <ol aria-label="规范步骤">
           <li v-for="step in doc.definition.steps" :key="step.id">
             <strong>{{ step.title }}</strong> · {{ stepNames[step.kind] }} ·
             {{ roleNames[step.owner] }} · {{ step.deadline_hours }} 小时
@@ -360,27 +370,27 @@ onBeforeUnmount(() => {
               完成条件 {{ step.completion }} · 所需证据
               {{ step.required_evidence.map((x) => evidenceNames[x] || x).join('、') }}
             </p>
-            <p>例外处置 {{ step.exception }}</p>
-            <ul v-if="step.edges.length" :aria-label="`${step.title}的出口`">
+            <p>遇到例外时的处理办法 {{ step.exception }}</p>
+            <ul v-if="step.edges.length" :aria-label="`${step.title}的后续步骤`">
               <li v-for="(edge, i) in step.edges" :key="i">
                 {{ edgeLabel(edge, step.edges.length) }} → {{ stepLabel(edge.target) }}
               </li>
             </ul>
-            <p v-if="step.outcome">终点类型：{{ outcomes[step.outcome] }}</p>
-            <p v-if="step.resume_at">恢复入口：{{ stepLabel(step.resume_at) }}</p>
+            <p v-if="step.outcome">结束结果：{{ outcomes[step.outcome] }}</p>
+            <p v-if="step.resume_at">恢复办理时的起始步骤：{{ stepLabel(step.resume_at) }}</p>
           </li>
         </ol>
         <label
           >历史记录版本 <input v-model="historyVersion" inputmode="numeric" pattern="[1-9][0-9]*"
         /></label>
         <template v-if="/^[1-9][0-9]*$/.test(historyVersion)">
-          <RouterLink :to="link(target, historyVersion)">读取历史</RouterLink>
+          <RouterLink :to="link(target, historyVersion)">查看历史版本</RouterLink>
           <button :disabled="busy" @click="diff">与当前显示版本比较</button>
         </template>
         <p v-if="comparison">
           v{{ comparison.from_version }} → v{{ comparison.to_version }} · 修改步骤
-          {{ comparison.changed_steps.join('、') || '无' }} · 修改字段
-          {{ comparison.changed_fields.join('、') || '无' }}
+          {{ comparison.changed_steps.map(stepLabel).join('、') || '无' }} · 修改内容
+          {{ comparison.changed_fields.map((key) => definitionFields[key] ?? key).join('、') || '无' }}
         </p>
         <RouterLink v-if="version" :to="link(target)">返回当前版本</RouterLink>
         <button
@@ -388,21 +398,21 @@ onBeforeUnmount(() => {
           :disabled="busy"
           @click="edit(doc.definition)"
         >
-          编制新修订
+          编写新版规范
         </button>
       </article>
       <form v-if="editing || doc?.allowed_actions.length" @submit.prevent>
         <fieldset :disabled="busy || !!uncertain">
-          <legend>{{ editing ? '模板编制' : '状态操作' }}</legend>
+          <legend>{{ editing ? '编辑工作规范' : '办理规范审核与发布' }}</legend>
           <template v-if="draft">
             <button type="button" @click="toggleEditor">
-              {{ rawMode ? '使用步骤表单' : '编辑 JSON' }}
+              {{ rawMode ? '使用步骤表单' : '编辑结构化文本（JSON）' }}
             </button>
             <label v-if="rawMode"
-              >模板定义 JSON<textarea v-model="editor" rows="15" spellcheck="false" />
+              >规范内容（JSON 格式）<textarea v-model="editor" rows="15" spellcheck="false" />
             </label>
             <SopStepForm v-else :draft="draft" />
-            <button type="button" @click="validate">校验模板</button>
+            <button type="button" @click="validate">检查规范内容</button>
             <button type="button" @click="cancelEdit">取消编辑</button>
           </template>
           <label>操作理由<input v-model="reason" maxlength="2000" required /></label>
@@ -426,7 +436,7 @@ onBeforeUnmount(() => {
           >
         </fieldset>
         <button v-if="uncertain" :disabled="busy" @click="apply(uncertain)">
-          用原请求核对结果
+          核对上次提交
         </button>
       </form>
     </template>

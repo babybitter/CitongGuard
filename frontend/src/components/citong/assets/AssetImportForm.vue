@@ -5,7 +5,7 @@ import FormActions from '../shared/FormActions.vue'
 import StatusTag from '../shared/StatusTag.vue'
 import type { Asset, AssetImport, AssetKind, ImportAssets } from '../../../services/assets.ts'
 import { allowedChildren, kindLabels, fieldLabels } from '../../../services/assets.ts'
-import { ERROR_CATALOG } from '../../../services/contract-runtime.ts'
+import { errorMessage } from '../../../domain/error-copy.ts'
 import { createAssetPayload, newAssetForm, validateAssetForm } from '../../../domain/archive-forms.ts'
 
 const props = defineProps<{
@@ -47,7 +47,7 @@ function error(number: number, field: string) {
   const local = errors.value[`${number}:${field}`]
   if (local) return local
   const result = results.value.get(number)
-  return result?.error?.fields.includes(field) ? ERROR_CATALOG[result.error.code].message : ''
+  return result?.error?.fields.includes(field) ? errorMessage(result.error.code) : ''
 }
 function submit() {
   const failures: Record<string, string> = {}
@@ -63,11 +63,11 @@ function submit() {
 }
 function downloadTemplate() {
   const csv =
-    '\uFEFF稳定编码,名称,位置说明,复拍要求\r\nDEMO-POINT-001,示例观察点,请填写现场可辨认的参照位置,请填写拍摄方向和取景要求\r\n'
+    '\uFEFF档案编号,名称,位置说明,复拍要求\r\nDEMO-POINT-001,示例观察点,请填写现场可辨认的参照位置,请填写拍摄方向和取景要求\r\n'
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
   const link = document.createElement('a')
   link.href = url
-  link.download = '古建档案填写参考.csv'
+  link.download = '古建筑档案填写参考.csv'
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 0)
 }
@@ -79,11 +79,11 @@ function downloadTemplate() {
       <div>
         <h2>批量建档</h2>
         <p>
-          所属对象：<strong>{{ parent?.name ?? '项目根目录' }}</strong
+          上级档案：<strong>{{ parent?.name ?? '项目档案目录' }}</strong
           >。逐行填写并核对，每次最多 100 行。
         </p>
       </div>
-      <button type="button" @click="downloadTemplate">下载填写参考</button>
+      <button type="button" @click="downloadTemplate">下载填写示例</button>
     </header>
     <p class="ct-import-note">所有新档案先保存为草稿。成功行保留，错误行可直接修正后单独提交。</p>
     <fieldset :disabled="pending || locked">
@@ -133,7 +133,7 @@ function downloadTemplate() {
         </p>
         <template v-else>
           <p v-if="results.get(row.number)?.error" role="alert" class="ct-import-error">
-            {{ ERROR_CATALOG[results.get(row.number)!.error!.code].message }}
+            {{ errorMessage(results.get(row.number)!.error!.code) }}
             <span v-if="results.get(row.number)!.error!.fields.length"
               >请核对：{{
                 results
@@ -159,7 +159,7 @@ function downloadTemplate() {
             >
             <FormField
               :id="`row-${row.number}-code`"
-              label="稳定编码"
+              label="档案编号"
               required
               :error="error(row.number, 'code')"
               ><template #default="{ controlAttrs }"
@@ -221,7 +221,7 @@ function downloadTemplate() {
       v-if="pendingRows.length"
       :pending="pending"
       :disabled="locked"
-      :submit-label="result ? '提交已修正的错误行' : '保存本批草稿'"
+      :submit-label="result ? '保存已修正的行' : '保存本批草稿'"
       @cancel="emit('cancel')"
     />
     <button v-else type="button" class="ct-primary-button" @click="emit('cancel')">

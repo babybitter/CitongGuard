@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { errorFieldLabels } from '../../../domain/error-copy.ts'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import type { Inspection } from '../../../services/inspections.ts'
 import type { Asset } from '../../../services/assets.ts'
@@ -185,7 +186,7 @@ async function reload() {
     loaded.value = true
     if (!dirty.value) pick(selected.value ?? pointRecords.value[0])
     else if (selected.value?.version !== editVersion.value && editId.value)
-      notice.value = '服务端已有新版本，当前输入已保留，请核对后重新选择记录。'
+      notice.value = '记录已更新。已保留你的输入，请核对最新版本后重新选择记录。'
   } catch (failure) {
     if (!request.signal.aborted) {
       loaded.value = false
@@ -231,7 +232,7 @@ async function mutate<T>(
       (failure.status === 0 || failure.status >= 500 || failure.status === 429)
     ) {
       uncertain.value = () => mutate(action, target, body, run, accept)
-      notice.value = '服务端结果尚未确认，请使用原请求重试。'
+      notice.value = '上次提交的结果还未确认，请用同一份内容重试。'
     } else {
       retry.clear()
       uncertain.value = null
@@ -393,16 +394,16 @@ function submit() {
 <template>
   <section class="ct-workbench" aria-labelledby="wb-title">
     <header>
-      <h2 id="wb-title" tabindex="-1">人工巡检工作台</h2>
+      <h2 id="wb-title" tabindex="-1">现场观察记录</h2>
       <button type="button" :disabled="busy || !!uncertain" @click="reload">重新读取观察</button>
     </header>
     <p v-if="inspection.state === 'needs_supplement'">退回说明：{{ inspection.reason }}</p>
     <section v-if="assigned && inspection.state === 'needs_supplement' && requirements.length">
-      <h3>补拍与补证要求</h3>
+      <h3>需补拍或补充的证据</h3>
       <ul>
         <li v-for="(item, index) in requirements" :key="index">
           <strong>{{
-            item.point_id ? points.find((p) => p.asset_id === item.point_id)?.name : '整项巡检'
+            item.point_id ? points.find((p) => p.asset_id === item.point_id)?.name : '整个巡查任务'
           }}</strong>
           {{ item.requirement }}
         </li>
@@ -414,7 +415,7 @@ function submit() {
       <span v-if="error instanceof ApiFailure && error.requestId"
         >请求编号 {{ error.requestId }}</span
       ><span v-if="error instanceof ApiFailure && error.fields.length">
-        涉及字段 {{ error.fields.join('、') }}</span
+        请核对：{{ error.fields.map((field) => errorFieldLabels[field]).join('、') }}</span
       >
     </p>
     <button
@@ -426,9 +427,9 @@ function submit() {
       重新读取任务与观察
     </button>
     <button v-if="uncertain" type="button" :disabled="busy" @click="uncertain?.()">
-      用原请求核对并重试
+      核对并重试上次提交
     </button>
-    <p v-if="!loaded && busy" role="status">正在读取服务端观察…</p>
+    <p v-if="!loaded && busy" role="status">正在加载已保存的观察…</p>
     <template v-if="loaded">
       <h3>{{ point.name }}的观察记录</h3>
       <label
@@ -443,7 +444,7 @@ function submit() {
         <fieldset :disabled="locked">
           <legend>{{ editId ? '修订已保存的观察' : '新建观察' }}</legend>
           <label
-            >观察编码<input v-model="form.code" maxlength="64" :readonly="!!editId" required
+            >观察编号<input v-model="form.code" maxlength="64" :readonly="!!editId" required
           /></label>
           <p v-if="errors.code" role="alert">{{ errors.code }}</p>
           <button
@@ -451,7 +452,7 @@ function submit() {
             type="button"
             @click="useCaptureText"
           >
-            采用采集区的观察文字
+            填入上方采集区的文字
           </button>
           <label>观察描述<textarea v-model="form.description" maxlength="4000" required /></label>
           <p v-if="errors.description" role="alert">{{ errors.description }}</p>
@@ -472,7 +473,7 @@ function submit() {
           <p v-if="errors.observedAt" role="alert">{{ errors.observedAt }}</p>
           <label>记录或修订原因<input v-model="form.reason" maxlength="2000" required /></label>
           <p v-if="errors.reason" role="alert">{{ errors.reason }}</p>
-          <button type="submit">保存观察到服务器</button>
+          <button type="submit">保存观察记录</button>
         </fieldset>
       </form>
       <template v-if="selected">
@@ -487,7 +488,7 @@ function submit() {
           </li>
         </ul>
         <p v-if="selected.missing_roles.length">
-          服务端列出的缺项：{{ selected.missing_roles.map((role) => roleNames[role]).join('、') }}
+          还需补充：{{ selected.missing_roles.map((role) => roleNames[role]).join('、') }}
         </p>
         <fieldset v-if="writable && photos.length" :disabled="locked">
           <legend>绑定当前点位的图片</legend>
@@ -508,10 +509,10 @@ function submit() {
             </label>
             <p v-else>{{ photo.file.name }} · 尚未确认接收</p>
           </div>
-          <button type="button" @click="bind">保存证据关联</button>
+          <button type="button" @click="bind">保存照片用途</button>
         </fieldset>
       </template>
-      <h3>任务提交核对</h3>
+      <h3>提交前核对</h3>
       <p>
         本次读取 {{ records.length }} 条观察，{{ readyCount }} /
         {{ inspection.points.length }} 个点位已有可提交的观察和完整证据。
@@ -556,7 +557,7 @@ function submit() {
           <label>提交说明<input v-model="submitReason" maxlength="2000" required /></label>
           <p v-if="errors.submitReason" role="alert">{{ errors.submitReason }}</p>
           <button type="submit" :disabled="readyCount !== inspection.points.length">
-            {{ inspection.state === 'needs_supplement' ? '重新提交补证' : '提交人工巡检' }}
+            {{ inspection.state === 'needs_supplement' ? '提交补充证据' : '提交专家复核' }}
           </button>
         </fieldset>
       </form>

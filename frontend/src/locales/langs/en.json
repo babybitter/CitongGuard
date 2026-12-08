@@ -135,7 +135,7 @@
     "slideRequired": "Complete the slider to continue",
     "rememberAccount": "Remember account",
     "guestHint": "No project account?",
-    "guestEntry": "Explore the guest showcase",
+    "guestEntry": "Try AI-assisted inspection",
     "roles": {
       "PROJECT_MANAGER": "Project manager",
       "INSPECTOR": "Inspector",
@@ -154,8 +154,8 @@
       "password": "Enter password"
     },
     "btnText": "Sign in",
-    "showcaseBtnText": "Open AI Diagnostic & RAG Showcase (Guest Access)",
-    "supportHint": "Contact your project lead to provision an account or restore access. Self-registration is disabled by policy.",
+    "showcaseBtnText": "Try AI-assisted inspection without signing in",
+    "supportHint": "Contact your project lead for an account or help restoring access.",
     "success": {
       "title": "Signed in",
       "message": "Welcome to CitongGuard"

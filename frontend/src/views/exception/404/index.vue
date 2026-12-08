@@ -2,7 +2,7 @@
 <template>
   <ArtException
     :data="{
-      title: '404',
+      title: '找不到这个页面',
       desc: $t('exceptionPage.404'),
       btnText: $t('exceptionPage.gohome'),
       imgUrl

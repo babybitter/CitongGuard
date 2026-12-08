@@ -277,7 +277,7 @@ export function createWorkspace(client: ApiPort) {
         logoutCsrf = ''
       } else {
         state.sessionState = 'logout-unconfirmed'
-        state.notice = '当前页面已锁定，服务端退出尚未确认。请重试退出。'
+        state.notice = '页面已锁定，暂时无法确认是否已退出。请再次退出登录。'
       }
     }
   }

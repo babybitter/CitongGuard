@@ -6,6 +6,13 @@ const sha = (v: unknown) => (typeof v === 'string' && /^[a-f0-9]{64}$/.test(v) ?
 const optional = (v: unknown) => (v === null ? null : text(v))
 const rows = <T>(v: unknown, parse: (row: unknown) => T) =>
   Array.isArray(v) ? v.map(parse) : invalid()
+export const assessmentLabels = {
+  undetermined: '尚不确定',
+  needs_retest: '待复测',
+  confirmed_issue: '确认所记录的问题',
+  false_positive: '判为误报',
+} as const
+
 export function parseConclusions(v: unknown, review: Review, s: SourceRef) {
   const r = record(v, [
     'review_id',

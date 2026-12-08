@@ -22,7 +22,7 @@ export const reviewStateNames: Record<ReviewState, string> = {
   confirmed: '已确认',
   corrected: '已纠正',
   false_positive: '已判误报',
-  needs_evidence: '已退回补证',
+  needs_evidence: '已退回补充证据',
   disputed: '有争议',
 }
 const digest = (v: unknown) => {

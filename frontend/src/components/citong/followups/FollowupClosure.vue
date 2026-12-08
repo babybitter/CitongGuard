@@ -9,10 +9,10 @@ import { createCommandRetry } from '../../../domain/inspection-workbench.ts'
 const props = defineProps<{ task: Followup; account: string; csrf: string | null }>()
 const emit = defineEmits<{ updated: []; restricted: [e: unknown] }>()
 const names = {
-  route: '交独立专家验收',
-  accept: '采用签认并验收',
+  route: '提交独立专家验收',
+  accept: '按已签认意见验收',
   return: '退回补拍',
-  close: '复核关闭',
+  close: '关闭复查任务',
 }
 type Action = keyof typeof names
 const manager = computed(() => props.account === props.task.manager_account_id)
@@ -190,7 +190,7 @@ async function commit() {
       <h3>{{ names[mode] }}</h3>
       <p>复查任务 {{ task.followup_id }} · 版本 {{ task.version }}</p>
       <p v-if="mode === 'close'">
-        确认本次复查证据和已签认决定后，将关闭此项复查。原观察、病害事项及历史意见继续保留。
+        确认本次复查证据和已签认决定后，将关闭此项复查。原观察、建筑问题记录及历史意见继续保留。
       </p>
       <p v-if="task.feedback">
         反馈观察 {{ task.feedback.source.observation_id }} / v{{
@@ -217,7 +217,7 @@ async function commit() {
             继续读取签认
           </button>
           <RouterLink :to="{ name: 'project-reviews', params: { projectId: task.project_id } }"
-            >查看专家复核工作台</RouterLink
+            >查看专家复核</RouterLink
           >
         </template>
         <label
@@ -233,7 +233,7 @@ async function commit() {
           (!uncertain && mode === 'accept' && (!selectedReview || task.missing_views.length > 0))
         "
       >
-        {{ uncertain ? '用原请求核对结果' : mode === 'close' ? '确认关闭复查' : '确认提交' }}
+        {{ uncertain ? '核对上次提交' : mode === 'close' ? '确认关闭复查' : names[mode] }}
       </button>
       <button v-if="!uncertain" type="button" :disabled="sending || loading" @click="reset">
         取消

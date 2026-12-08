@@ -1,18 +1,19 @@
+import { pageTitles } from './page-titles.ts'
 import { UUID, versionString } from '../services/api.ts'
 
 export const implementedPages = [
-  { key: 'home', name: 'project-home', label: '工作台' },
-  { key: 'assets', name: 'project-assets', label: '古建档案' },
-  { key: 'inspections', name: 'project-inspections', label: '我的巡检' },
-  { key: 'followups', name: 'project-followups', label: '复查任务' },
-  { key: 'knowledge', name: 'project-knowledge', label: '知识资料' },
-  { key: 'sop', name: 'project-sop', label: 'SOP 模板' },
-  { key: 'issues', name: 'project-conditions', label: '病害事项' },
-  { key: 'reviews', name: 'project-reviews', label: '专家复核' },
-  { key: 'reports', name: 'project-reports', label: '巡检报告' },
-  { key: 'models', name: 'project-models', label: '模型版本' },
-  { key: 'members', name: 'project-members', label: '项目成员' },
-  { key: 'config', name: 'project-config', label: '项目配置' },
+  { key: 'home', name: 'project-home', label: pageTitles.home },
+  { key: 'assets', name: 'project-assets', label: pageTitles.assets },
+  { key: 'inspections', name: 'project-inspections', label: pageTitles.inspections },
+  { key: 'followups', name: 'project-followups', label: pageTitles.followups },
+  { key: 'knowledge', name: 'project-knowledge', label: pageTitles.knowledge },
+  { key: 'sop', name: 'project-sop', label: pageTitles.sop },
+  { key: 'issues', name: 'project-conditions', label: pageTitles.issues },
+  { key: 'reviews', name: 'project-reviews', label: pageTitles.reviews },
+  { key: 'reports', name: 'project-reports', label: pageTitles.reports },
+  { key: 'models', name: 'project-models', label: pageTitles.models },
+  { key: 'members', name: 'project-members', label: pageTitles.members },
+  { key: 'config', name: 'project-config', label: pageTitles.config },
 ] as const
 export function navigationFor(keys: readonly string[], current = 'home') {
   return implementedPages

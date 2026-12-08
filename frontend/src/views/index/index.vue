@@ -35,9 +35,9 @@
                 class="ct-primary-button"
                 @click="retryContext"
               >
-                重新获取
+                重新加载
               </button>
-              <button type="button" @click="goShowcase">进入 AI 科普与实测台</button>
+              <button type="button" @click="goShowcase">体验 AI 辅助巡查</button>
             </div>
           </div>
         </section>
@@ -71,11 +71,11 @@
       ({
         ready: '',
         loading: '正在加载工作空间',
-        empty: '暂无已授权项目',
+        empty: '暂无可访问的项目',
         stale: '项目权限已更新',
-        failed: '项目状态加载失败',
+        failed: '暂时无法打开项目',
         denied: '无权访问当前项目',
-        unavailable: '工作空间暂不可用'
+        unavailable: '暂时无法打开项目'
       })[state.context]
   )
 
@@ -85,7 +85,7 @@
         ready: '',
         loading: '正在获取当前项目的访问权限…',
         empty: '当前没有可访问的项目。请联系项目负责人确认安排。',
-        stale: '项目权限已变化，请重新获取当前访问范围。',
+        stale: '项目权限已变化，请重新加载项目。',
         failed: '暂时无法获取项目，请重试。',
         denied: '当前没有访问此项目的权限。请返回可访问的项目。',
         unavailable: '当前项目的工作页面暂未开放。请联系项目负责人确认工作安排。'

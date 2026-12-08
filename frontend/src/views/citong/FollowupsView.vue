@@ -61,11 +61,11 @@ const states: Record<Followup['state'], string> = {
   in_progress: '执行中',
   feedback_submitted: '已提交反馈',
   awaiting_acceptance: '待独立验收',
-  professionally_checked: '已专业验收',
-  closed: '复查任务已关闭',
+  professionally_checked: '已验收',
+  closed: '已关闭',
   cancelled: '已取消',
 }
-const labels = { overall: '全景', context: '环境', detail: '细部' }
+const labels = { overall: '全景', context: '周边环境', detail: '细部' }
 const pager = createCursorPager(
   (_scope, cursor, signal) =>
     followupApi.list(project.value, condition.value, overdue.value, cursor, signal),
@@ -194,7 +194,8 @@ onBeforeUnmount(() => {
 </script>
 <template>
   <section class="ct-ui followups">
-    <h1>{{ target ? '复查任务与复拍对照' : condition ? '事项复查记录' : '复查任务' }}</h1>
+    <h1>{{ route.meta.title }}</h1>
+    <p>查看复拍或复测要求，对照两次现场记录，跟踪反馈和验收进度。</p>
     <p v-if="!scope" role="status">当前项目的复查任务不可用。</p>
     <template v-else>
       <p v-if="failure || pager.state.error" role="alert">
@@ -204,7 +205,7 @@ onBeforeUnmount(() => {
         <RouterLink
           v-if="condition"
           :to="{ name: 'condition-detail', params: { projectId: project, conditionId: condition } }"
-          >返回原病害时间线</RouterLink
+          >返回建筑问题记录</RouterLink
         >
         <label><input v-model="overdue" type="checkbox" />仅看已逾期</label>
         <p v-if="pager.state.pending" role="status">正在读取复查任务…</p>
@@ -221,13 +222,13 @@ onBeforeUnmount(() => {
             <strong v-if="row.overdue">已逾期</strong>
           </li>
         </ul>
-        <p v-else-if="pager.state.status === 'empty'">当前范围没有匹配的复查任务。</p>
+        <p v-else-if="pager.state.status === 'empty'">当前范围没有符合条件的复查任务。可检查是否只查看逾期任务。</p>
         <button
           v-if="pager.state.data?.next_cursor || pager.state.error"
           :disabled="pager.state.pending"
           @click="more"
         >
-          继续读取任务
+          加载更多复查任务
         </button>
       </template>
       <template v-else>
@@ -266,7 +267,7 @@ onBeforeUnmount(() => {
                 name: 'condition-detail',
                 params: { projectId: project, conditionId: task.condition_id },
               }"
-              >返回原病害时间线</RouterLink
+              >返回建筑问题记录</RouterLink
             >
             <RouterLink
               v-if="BigInt(task.version) > 1n"
@@ -290,12 +291,12 @@ onBeforeUnmount(() => {
             >
           </nav>
           <section v-if="task.baseline || task.feedback">
-            <h2>跨时间证据对照</h2>
+            <h2>两次现场记录对照</h2>
             <p v-if="task.feedback">
               本次反馈：{{ task.feedback.observation }}。视角与限制：{{ task.feedback.limitations }}
             </p>
             <p>
-              按各自的原始视角查看。角度、光照和距离会改变图像外观，两次图像未经配准和尺度标定。
+              按各自的原始视角查看。角度、光照和距离会改变图像外观，两张图尚未对齐，也未核准比例尺。
             </p>
             <p v-if="!task.baseline">任务没有绑定原观察影像。</p>
             <button
@@ -303,7 +304,7 @@ onBeforeUnmount(() => {
               :disabled="comparisonPending || workspace.state.revalidating"
               @click="comparison"
             >
-              读取本版证据
+              查看此版本证据
             </button>
             <div class="comparison" v-if="!workspace.state.revalidating">
               <FollowupEvidence

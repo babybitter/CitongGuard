@@ -51,14 +51,14 @@ function submit() {
 <template>
   <form class="ct-asset-editor" @submit.prevent="submit" novalidate>
     <div class="ct-editor-intro">
-      <h2>{{ asset ? '修改档案' : parent ? '新增下级档案' : '建立古建档案' }}</h2>
+      <h2>{{ asset ? '修改档案' : parent ? '新增下级档案' : '建立古建筑档案' }}</h2>
       <p>
-        所属对象：<strong>{{ parent?.name ?? '项目根目录' }}</strong>
+        上级档案：<strong>{{ parent?.name ?? '项目档案目录' }}</strong>
       </p>
       <p v-if="asset?.status === 'active'">
         修改后先保存为草稿；重新启用须取得对应版本的专业及用途确认。
       </p>
-      <p v-else>先保存可追溯的草稿。记录资料来源，不把未确认的位置或复拍要求视为已核验事实。</p>
+      <p v-else>先填写名称、编号和资料来源，保存草稿。位置和复拍要求可在现场核实后补充。</p>
     </div>
     <fieldset :disabled="pending || locked">
       <div class="ct-editor-grid">
@@ -77,10 +77,10 @@ function submit() {
         </FormField>
         <FormField
           id="asset-code"
-          label="稳定编码"
+          label="档案编号"
           required
           :error="error('code')"
-          help="编码建立后不再更改或重复使用。"
+          help="请为档案填写唯一编号。保存后无法更改或重复使用。"
         >
           <template #default="{ controlAttrs }"
             ><input

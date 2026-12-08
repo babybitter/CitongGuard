@@ -35,7 +35,7 @@ watch(
     </button>
     <button type="button" :disabled="pending" @click="$emit('cancel')">{{ cancelLabel }}</button>
     <span ref="status" role="status" aria-live="polite" tabindex="-1">{{
-      pending ? '请等待确认结果，勿重复提交。' : attempted ? '请求已结束，请查看处理结果。' : ''
+      pending ? '请等待确认结果，勿重复提交。' : attempted ? '请查看本次提交的结果。' : ''
     }}</span>
   </div>
 </template>

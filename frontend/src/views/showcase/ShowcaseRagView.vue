@@ -7,24 +7,23 @@
           <span
             class="inline-block rounded-full bg-theme/10 px-2.5 py-0.5 text-xs font-medium text-theme"
           >
-            权威合规检索知识库 · Minnan Heritage & WW/T RAG KB
+            公开资料
           </span>
           <h1 class="mt-2 text-2xl font-semibold text-g-900">
-            泉州石质文物国标与闽南古厝营造知识库（50 条）
+            保护知识查询
           </h1>
           <p class="mt-1 text-sm text-g-600">
-            完整收录 WW/T 0002-2007、WW/T 0007-2007、WW/T 0063-2015、国家级非遗名录（Ⅷ-179）及 10
-            条文保禁用红线，供巡检引用与 AI 审校兜底校验。
+            按关键词或类别查找石质文物保护规范、闽南传统工艺和禁用做法。每条资料都附有出处，方便现场核对。
           </p>
         </div>
         <div class="flex items-center gap-2">
           <ElButton type="primary" @click="goInspect">
             <ArtSvgIcon icon="ri:scan-2-line" class="mr-1.5" />
-            前往多模态巡检台
+            体验 AI 辅助巡查
           </ElButton>
           <ElButton @click="goBenchmarks">
             <ArtSvgIcon icon="ri:bar-chart-box-line" class="mr-1.5" />
-            查看 RAG 评测指标
+            查看 AI 效果评测
           </ElButton>
         </div>
       </div>
@@ -36,7 +35,7 @@
         <ElInput
           v-model="keyword"
           clearable
-          placeholder="搜索条文编号、病害关键词（如：盐析、糖水灰、种蛎固基、水泥红线、Ⅷ-179）…"
+          placeholder="搜索关键词或条目编号，例如“盐析”“糖水灰”或“ST-06”"
           class="!w-full md:!w-96"
         >
           <template #prefix>
@@ -52,15 +51,15 @@
 
         <span class="ml-auto text-xs text-g-500">
           当前匹配 <strong class="text-g-900">{{ filteredItems.length }}</strong> / {{ kbItems.length }}
-          条权威记录
+          条资料
         </span>
       </div>
     </div>
 
     <!-- 空状态 -->
     <div v-if="filteredItems.length === 0" class="art-card-sm py-12 text-center">
-      <ElEmpty description="未检索到匹配的文保标准或非遗条文">
-        <ElButton type="primary" plain @click="resetFilters">重置筛选条件</ElButton>
+      <ElEmpty description="没有找到相关资料。请换个关键词，或清除筛选。">
+        <ElButton type="primary" plain @click="resetFilters">清除筛选</ElButton>
       </ElEmpty>
     </div>
 
@@ -78,7 +77,7 @@
           <div class="flex items-center justify-between gap-2">
             <span class="font-mono text-xs font-semibold text-g-700">{{ item.id }}</span>
             <ElTag :type="categoryTagType(item.category)" size="small" effect="light">
-              {{ item.category }}
+              {{ categoryLabels[item.category] ?? item.category }}
             </ElTag>
           </div>
 
@@ -104,7 +103,7 @@
             </button>
           </div>
           <p class="text-xs text-g-500">
-            <span class="font-medium text-g-600">依据出处：</span>{{ item.source }}
+            <span class="font-medium text-g-600">资料出处：</span>{{ item.source }}
           </p>
         </div>
       </article>
@@ -133,13 +132,18 @@
   const keyword = ref('')
   const selectedCategory = ref('all')
 
+  const categoryLabels: Record<string, string> = {
+    '海丝海洋防护': '沿海古建保护',
+    '文保禁用红线': '保护中禁用的做法'
+  }
+
   const categoryTabs = computed(() => {
     const categories = ['石质文物规范', '闽南古厝营造', '海丝海洋防护', '文保禁用红线']
     return [
       { value: 'all', label: '全部条文', count: kbItems.length },
       ...categories.map((cat) => ({
         value: cat,
-        label: cat,
+        label: categoryLabels[cat] ?? cat,
         count: kbItems.filter((item) => item.category === cat).length
       }))
     ]

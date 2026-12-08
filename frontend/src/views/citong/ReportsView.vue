@@ -6,6 +6,8 @@ import { registerNavigationGuard } from '../../domain/navigation-guard.ts'
 import { ApiFailure, failureFeedback } from '../../services/transport.ts'
 import { citationInput, reportApi, reportStates } from '../../services/reports.ts'
 import { knowledgeApi } from '../../services/knowledge.ts'
+import { roleNames } from '../../domain/inspection-workbench.ts'
+import { assessmentLabels } from '../../services/risk-conclusions.ts'
 import { measurementLimits } from '../../services/measurement.ts'
 import ReportBatches from '../../components/citong/ReportBatches.vue'
 import type {
@@ -17,6 +19,8 @@ import type {
 } from '../../services/reports.ts'
 import { reviewWorkbenchApi, reviewStateNames } from '../../services/review-workbench.ts'
 
+// 历史报告保留当时的照片用途，未知用途按原值展示。
+const photoRoleLabels: Readonly<Record<string, string>> = roleNames
 const route = useRoute(),
   router = useRouter(),
   state = workspace.state
@@ -157,7 +161,7 @@ const unregister = registerNavigationGuard(
     !project.value ||
     (!busy.value &&
       ((!dirty.value && !pending.value) ||
-        window.confirm('报告编辑或未确认的请求将离开当前页面，确定继续吗？'))),
+        window.confirm('还有未保存的报告修改或待确认的提交。确定离开吗？'))),
 )
 onBeforeUnmount(() => {
   unregister()
@@ -283,7 +287,7 @@ async function persist(action: Change['action'] | 'generate') {
         !sourceId.value ||
         !sourceVersion.value)
     ) {
-      error.value = '请填写标题、范围、受众、限制并选择复核来源。'
+      error.value = '请填写标题、范围、阅读对象和适用限制，并选择一份复核记录。'
       return
     }
     if (
@@ -366,14 +370,16 @@ async function download(includeImages = false) {
     a.download = current.code + '-v' + current.version + '.html'
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
-    notice.value = '已导出该版本的可打印 HTML。'
+    notice.value = '已导出此版本的报告，可在浏览器中打开并打印。'
   })
 }
 </script>
 <template>
   <main class="ct-ui reports" v-if="project && !state.revalidating">
     <header>
-      <h1>巡检报告</h1>
+      <h1>{{ route.meta.title }}</h1>
+    <p v-if="identity">查看此版本的报告正文、专家意见与引用依据，可按需导出。</p>
+    <p v-else>选择复核记录生成报告草稿，补充引用后提交复核。已发布的报告可查看、导出和打印。</p>
       <button v-if="identity" :disabled="busy" @click="goto()">返回列表</button>
     </header>
     <p v-if="error" role="alert">{{ error }}</p>
@@ -388,11 +394,11 @@ async function download(includeImages = false) {
     <section v-if="!identity && !editor">
       <div class="actions">
         <button :disabled="busy" @click="goto(undefined, undefined, !published)">
-          {{ published ? '查看编制工作区' : '查看已发布报告' }}
+          {{ published ? '查看报告编制列表' : '查看已发布报告' }}
         </button>
-        <button v-if="!published" :disabled="busy" @click="begin">从复核记录生成报告</button>
+        <button v-if="!published" :disabled="busy" @click="begin">从复核记录生成草稿</button>
       </div>
-      <p v-if="!entries.length && !busy">当前范围没有可读取的报告。</p>
+      <p v-if="!entries.length && !busy">此列表暂无可查看的报告。可切换列表查看其他状态。</p>
       <ul>
         <li v-for="r in entries" :key="r.report_id">
           <button @click="goto(r.report_id)">
@@ -422,7 +428,7 @@ async function download(includeImages = false) {
             version: doc.source_review_version,
           },
         }"
-        >查看来源复核 v{{ doc.source_review_version }}</RouterLink
+        >查看来源复核记录 v{{ doc.source_review_version }}</RouterLink
       >
       <p v-if="doc.snapshot.source.decision">
         {{ doc.snapshot.source.decision.opinion }} · {{ doc.snapshot.source.decision.reason }} ·
@@ -443,7 +449,7 @@ async function download(includeImages = false) {
             <p>快照 {{ e.snapshot_id }} · {{ e.manifest_sha256 }}</p>
             <ul>
               <li v-for="f in e.files" :key="f.file_id">
-                {{ f.role }} · {{ f.file_id }} · {{ f.width }} × {{ f.height }} 像素 ·
+                {{ photoRoleLabels[f.role] ?? f.role }} · {{ f.file_id }} · {{ f.width }} × {{ f.height }} 像素 ·
                 {{ f.sha256 }}
               </li>
             </ul>
@@ -462,7 +468,7 @@ async function download(includeImages = false) {
             {{ m.result.end.join('，') }}
           </p>
           <p v-if="m.result.physical">
-            同平面标尺估值 {{ m.result.physical.length_mm }} mm，误差界 ±{{
+            同平面标尺估值 {{ m.result.physical.length_mm }} mm，误差范围 ±{{
               m.result.physical.error_bound_mm
             }}
             mm · 距离 {{ m.result.physical.working_distance_m }} m · 标定
@@ -470,7 +476,7 @@ async function download(includeImages = false) {
             误差依据 {{ m.result.physical.assessment_ref }}
           </p>
           <p v-else>
-            仅像素量。{{ m.result.limitations.map((code) => measurementLimits[code]).join('、') }}。
+            此项仅可按像素测量。{{ m.result.limitations.map((code) => measurementLimits[code]).join('、') }}。
           </p>
           <details>
             <summary>测量来源</summary>
@@ -485,7 +491,7 @@ async function download(includeImages = false) {
           </details>
         </section>
         <p v-for="r in o.risk.expert_opinions" :key="r.decision_id">
-          人工风险意见：{{ r.assessment }} · {{ r.risk_opinion }} · {{ r.basis }} ·
+          人工风险意见：{{ assessmentLabels[r.assessment] }} · {{ r.risk_opinion }} · {{ r.basis }} ·
           {{ r.change_description }}
         </p>
       </article>
@@ -495,15 +501,15 @@ async function download(includeImages = false) {
         <strong>{{ c.title }} · {{ c.version }}</strong>
         <p>{{ c.location }} · {{ c.excerpt }} · {{ c.limitations }}</p>
         <RouterLink v-if="'document_id' in c" :to="fragmentRoute(c)"
-          >查看 {{ c.edition }} · 冻结来源片段 {{ c.ordinal }}</RouterLink
+          >查看 {{ c.edition }} · 引用时保存的原文片段 {{ c.ordinal }}</RouterLink
         >
       </div>
       <h3>版本记录</h3>
       <p>{{ doc.created_at }} · 经办账号 {{ doc.changed_by_account_id }} · {{ doc.reason }}</p>
-      <p v-if="doc.reviewer_actor_id">复核主体 {{ doc.reviewer_actor_id }}</p>
+      <p v-if="doc.reviewer_actor_id">复核人编号 {{ doc.reviewer_actor_id }}</p>
       <p>{{ doc.content_digest }}</p>
       <p v-if="doc.predecessor_digest">前一发布版 {{ doc.predecessor_digest }}</p>
-      <button @click="download()" :disabled="busy">导出报告与证据索引</button>
+      <button @click="download()" :disabled="busy">导出报告和证据目录</button>
       <button @click="download(true)" :disabled="busy">连同授权照片导出</button>
       <div class="actions">
         <button v-for="h in history" :key="h.version" @click="goto(h.report_id, h.version)">
@@ -535,7 +541,7 @@ async function download(includeImages = false) {
       <fieldset :disabled="busy || !!pending">
         <legend>{{ doc ? '修订报告' : '生成报告草稿' }}</legend>
         <label
-          >复核来源<select :value="sourceId" @change="selectSource">
+          >作为依据的复核记录<select :value="sourceId" @change="selectSource">
             <option value="">选择记录</option>
             <option v-for="s in choices" :key="s.review_id" :value="s.review_id">
               {{ s.review_id }} · v{{ s.version }} · {{ reviewStateNames[s.state] }}
@@ -544,14 +550,14 @@ async function download(includeImages = false) {
         >
         <button v-if="reviewCursor" type="button" @click="listSources(true)">更多复核记录</button>
         <label>标题<input v-model="form.title" required maxlength="200" /></label
-        ><label>范围<input v-model="form.scope" required maxlength="2000" /></label>
-        <label>受众<input v-model="form.audience" required maxlength="200" /></label
+        ><label>报告涉及的范围<input placeholder="例如：本次巡查的建筑、构件和日期" v-model="form.scope" required maxlength="2000" /></label>
+        <label>阅读对象<input placeholder="例如：项目负责人" v-model="form.audience" required maxlength="200" /></label
         ><label>正文<textarea v-model="form.body" rows="10" maxlength="50000" /></label>
-        <label>适用限制<textarea v-model="form.limitations" required maxlength="2000" /></label>
+        <label>适用限制<textarea placeholder="说明未能检查的部位或尚需核实的情况" v-model="form.limitations" required maxlength="2000" /></label>
         <fieldset>
-          <legend>从已发布知识中选取片段</legend>
+          <legend>引用已发布资料的原文</legend>
           <label
-            >检索资料<input
+            >搜索资料<input
               v-model="citationQuery"
               maxlength="200"
               @keydown.enter.prevent="searchCitations"
@@ -595,14 +601,14 @@ async function download(includeImages = false) {
           <button type="button" @click="removeCitation(index)">移除引用</button>
         </fieldset>
         <button type="button" :disabled="form.citations.length >= 30" @click="addCitation">
-          添加人工资料引用
+          添加手工填写的资料引用
         </button>
         <label>编制或修订理由<input v-model="reason" required maxlength="2000" /></label
-        ><button type="submit">保存报告版本</button>
+        ><button type="submit">{{ doc ? '保存报告修订' : '保存报告草稿' }}</button>
         <button type="button" @click="cancelEdit">取消编辑</button>
       </fieldset>
     </form>
-    <button v-if="pending" :disabled="busy" @click="persist('generate')">使用原请求重试</button>
+    <button v-if="pending" :disabled="busy" @click="persist('generate')">重试上次提交</button>
     <button v-if="error && !pending" :disabled="busy" @click="load()">重新读取当前版本</button>
   </main>
 </template>

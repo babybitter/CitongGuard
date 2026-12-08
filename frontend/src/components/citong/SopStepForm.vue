@@ -23,8 +23,8 @@ const factValues = {
 </script>
 
 <template>
-  <section class="step-form" aria-label="模板步骤表单">
-    <label>模板名称<input v-model="draft.name" maxlength="2000" required /></label>
+  <section class="step-form" aria-label="工作规范步骤">
+    <label>规范名称<input v-model="draft.name" maxlength="2000" required /></label>
     <label
       >适用范围<textarea v-model="draft.applicable_scope" rows="2" maxlength="2000" required />
     </label>
@@ -41,10 +41,10 @@ const factValues = {
       <legend>{{ stepNames[step.kind] }} · {{ step.id }}</legend>
       <label>步骤名称<input v-model="step.title" maxlength="2000" required /></label>
       <label>
-        责任角色
+        负责角色
         <select
           v-model="step.owner"
-          aria-label="责任角色"
+          aria-label="负责角色"
           :disabled="step.kind === 'expert_review' || step.kind === 'check'"
         >
           <option
@@ -82,10 +82,10 @@ const factValues = {
         </label>
       </fieldset>
       <label
-        >例外处置<textarea v-model="step.exception" rows="2" maxlength="2000" required />
+        >例外情况如何处理<textarea v-model="step.exception" rows="2" maxlength="2000" required />
       </label>
       <fieldset v-for="(edge, index) in step.edges" :key="index" class="edge">
-        <legend>{{ edge.when ? '条件出口' : '默认出口' }}</legend>
+        <legend>{{ edge.when ? '符合条件时的下一步' : '其他情况下的下一步' }}</legend>
         <template v-if="edge.when">
           <span>{{ facts[edge.when.fact] }}</span>
           <label
@@ -95,7 +95,7 @@ const factValues = {
             </select></label
           >
           <label
-            >条件取值<select v-model="edge.when.value">
+            >条件值<select v-model="edge.when.value">
               <option v-for="value in factValues[edge.when.fact]" :key="value" :value="value">
                 {{ values[value] }}
               </option>
@@ -103,7 +103,7 @@ const factValues = {
           >
         </template>
         <label
-          >目标步骤<select v-model="edge.target">
+          >接下来办理的步骤<select v-model="edge.target">
             <option v-for="target in draft.steps" :key="target.id" :value="target.id">
               {{ target.title }}（{{ target.id }}）
             </option>
@@ -111,11 +111,11 @@ const factValues = {
         >
       </fieldset>
       <template v-if="step.outcome">
-        <p>终点类型 · {{ outcomes[step.outcome] }}</p>
+        <p>结束结果 · {{ outcomes[step.outcome] }}</p>
         <label v-if="step.outcome === 'returned' || step.outcome === 'blocked'"
-          >恢复入口
+          >恢复办理时的起始步骤
           <select v-model="step.resume_at">
-            <option :value="null">无恢复入口</option>
+            <option :value="null">不设恢复步骤</option>
             <option
               v-for="target in draft.steps.filter((item) => item.kind !== 'end')"
               :key="target.id"

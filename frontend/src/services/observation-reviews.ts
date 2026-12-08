@@ -18,12 +18,12 @@ export const reviewStates = [
   'disputed',
 ] as const
 export const reviewLabels: Record<Review['state'], string> = {
-  assigned: '已分派',
+  assigned: '待受理',
   in_review: '复核中',
-  confirmed: '人工确认',
-  corrected: '人工修正',
-  false_positive: '判为误报',
-  needs_evidence: '待补证',
+  confirmed: '已确认',
+  corrected: '已纠正',
+  false_positive: '已判误报',
+  needs_evidence: '已退回补充证据',
   disputed: '有争议',
 }
 type Parser<T> = (value: unknown) => T

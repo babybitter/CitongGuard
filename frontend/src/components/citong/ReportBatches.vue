@@ -82,7 +82,7 @@ function create() {
         start.value >= windowEnd.value ||
         Date.parse(windowEnd.value) - Date.parse(start.value) > 31 * 86400000
       ) {
-        error.value = '请选择有效日期、最长 31 天的报告窗口和 1 至 30 份复核来源。'
+        error.value = '请选择有效日期、最长 31 天的统计时段和 1 至 30 份复核来源。'
         return
       }
       pending = {
@@ -129,15 +129,15 @@ onBeforeUnmount(() => abort.abort())
 </script>
 <template>
   <section aria-label="周期报告">
-    <button type="button" :aria-expanded="open" @click="toggle">日报与周期批量报告</button>
+    <button type="button" :aria-expanded="open" @click="toggle">批量生成巡查报告</button>
     <template v-if="open">
       <p v-if="error" role="alert">{{ error }}</p>
       <p v-if="busy" role="status">正在读取或生成…</p>
       <form @submit.prevent="create">
         <fieldset :disabled="busy || uncertain">
-          <legend>生成周期草稿</legend>
+          <legend>选择报告日期与来源</legend>
           <label
-            >模板<select v-model="kind">
+            >报告类型<select v-model="kind">
               <option value="daily">日报</option>
               <option value="periodic">周期报告</option>
             </select></label
@@ -153,7 +153,7 @@ onBeforeUnmount(() => abort.abort())
             北京时间 {{ start }} 00:00 至 {{ windowEnd }} 00:00（不含），已选
             {{ selected.length }} 份来源。
           </p>
-          <p v-else>按北京时间和任务到期日冻结明细。日报取一天，周期报告最长 31 天。</p>
+          <p v-else>按北京时间和任务到期日统计，生成后保留当时的明细。日报统计一天，周期报告最长 31 天。</p>
           <label v-for="s in sources" :key="s.review_id"
             ><input type="checkbox" v-model="selected" :value="s.review_id" />{{ s.review_id }} ·
             v{{ s.version }} · {{ reviewStateNames[s.state] }} · {{ s.professional_scope }} ·
@@ -162,10 +162,10 @@ onBeforeUnmount(() => abort.abort())
           <button v-if="after" type="button" @click="run(() => loadSource(true))">
             更多复核来源
           </button>
-          <button type="submit">按所选来源生成草稿</button>
+          <button type="submit">生成所选记录的报告草稿</button>
         </fieldset>
       </form>
-      <button v-if="uncertain" :disabled="busy" @click="create">使用原请求核对批次</button>
+      <button v-if="uncertain" :disabled="busy" @click="create">核对上次生成结果</button>
       <h3>已生成批次</h3>
       <button :disabled="busy" @click="run(() => reload())">刷新批次</button>
       <ul>
@@ -187,11 +187,11 @@ onBeforeUnmount(() => abort.abort())
         <h3>批次明细</h3>
         <p>{{ result.id }} · {{ result.digest }}</p>
         <p>
-          计划项 {{ result.stats.denominator }} · 已核覆盖 {{ result.stats.numerator ?? '待核对' }}
+          计划项 {{ result.stats.denominator }} · 已确认完成巡查 {{ result.stats.numerator ?? '待核对' }}
         </p>
         <p v-if="result.stats.reviews">
           待复核 {{ result.stats.reviews.pending }} /
-          {{ result.stats.reviews.rows.length }} 份可读巡检复核记录
+          {{ result.stats.reviews.rows.length }} 份可查看的巡查复核记录
         </p>
         <p v-else>此历史快照未采集复核数量。</p>
         <ul>
@@ -211,7 +211,7 @@ onBeforeUnmount(() => abort.abort())
           </li>
         </ul>
         <details>
-          <summary>冻结的统计明细</summary>
+          <summary>生成报告时的统计明细</summary>
           <ul>
             <li v-for="(row, i) in result.stats.rows" :key="i">
               {{ row.point }} · {{ row.included ? '纳入' : '排除' }} ·

@@ -10,10 +10,10 @@ const path = () => `/api/projects/${id(props.project)}/announcements`
 const roles = ['PROJECT_MANAGER', 'INSPECTOR', 'EXPERT', 'KNOWLEDGE_MANAGER', 'VIEWER'] as const
 const labels = {
   PROJECT_MANAGER: '项目经理',
-  INSPECTOR: '巡检员',
+  INSPECTOR: '巡查员',
   EXPERT: '专家',
   KNOWLEDGE_MANAGER: '知识管理员',
-  VIEWER: '观察员',
+  VIEWER: '查看者',
 }
 const stateLabels = { draft: '草稿', published: '已发布', withdrawn: '已下线' }
 const importanceLabels = { normal: '普通', important: '重要', urgent: '紧急' }
@@ -183,7 +183,7 @@ onBeforeUnmount(() => controller.abort())
       >
         {{ enabled ? '关闭首页公告提醒' : '开启首页公告提醒' }}
       </button>
-      <p>巡检、复核和补证待办继续送达。</p>
+      <p>巡查、复核和补充证据的任务提醒仍会送达。</p>
       <p v-if="error" role="alert">{{ error }}</p>
       <article v-for="a in items" :key="a.id">
         <h3>
@@ -206,7 +206,7 @@ onBeforeUnmount(() => controller.abort())
           >关联文档 v{{ a.document_version }}</RouterLink
         >
         <template v-if="canEdit"
-          ><button v-if="a.state !== 'published'" @click="edit(a)">编辑</button>
+          ><button v-if="a.state !== 'published'" @click="edit(a)">编辑公告</button>
           <button v-if="a.state === 'draft'" :disabled="busy" @click="change('publish', a)">
             发布
           </button>

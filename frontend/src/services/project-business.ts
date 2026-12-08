@@ -73,17 +73,17 @@ export const templates = {
 }
 export const models = {
   manual: '人工复核',
-  'crack-ch-linear-v1': '石砌体研究候选 v1',
-  'crack-ch-linear-wide-gray-v1': '石砌体宽灰区 v1',
+  'crack-ch-linear-v1': '石砌体裂缝识别（研究版 v1）',
+  'crack-ch-linear-wide-gray-v1': '石砌体裂缝识别（扩大待复测范围 v1）',
 }
 export const roleNames = {
   PROJECT_MANAGER: '项目经理',
-  INSPECTOR: '巡检员',
+  INSPECTOR: '巡查员',
   EXPERT: '专家',
   KNOWLEDGE_MANAGER: '知识管理员',
   VIEWER: '查看者',
 }
-export const statuses = { active: '有效', suspended: '暂停', revoked: '撤销' }
+export const statuses = { active: '使用中', suspended: '已暂停', revoked: '已撤销' }
 export async function readCases(
   p: string,
   material: string,

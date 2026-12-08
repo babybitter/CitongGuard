@@ -76,7 +76,8 @@ async function lookup() {
 </script>
 <template>
   <main v-if="project" class="ct-ui">
-    <h1>相似案例与样本</h1>
+    <h1>{{ route.meta.title }}</h1>
+    <p>先填写材质，再按部位或环境缩小范围。打开案例可查看专家意见和后续复查结果。</p>
     <form @submit.prevent="lookup">
       <label
         >材质<input v-model="material" required maxlength="160" placeholder="如花岗岩"
@@ -91,7 +92,7 @@ async function lookup() {
         (busy
           ? '正在读取案例…'
           : done && !items.length
-            ? '当前材质及授权范围内没有有效的已确认案例。'
+            ? '没有找到可查看的已复核案例。请更换材质，或减少筛选条件。'
             : '')
       }}
     </p>
@@ -117,7 +118,7 @@ async function lookup() {
       </p>
       <p>
         {{ c.review_state === 'confirmed' ? '专家已确认' : '专家已纠正' }} ·
-        {{ c.followup_state === 'closed' ? '复查已关闭' : '复查已核验' }}。{{ c.outcome }}
+        {{ c.followup_state === 'closed' ? '复查已关闭' : '复查已验收' }}。{{ c.outcome }}
       </p>
       <RouterLink
         :to="{
@@ -134,9 +135,9 @@ async function lookup() {
         >查看跟踪结果</RouterLink
       >
       <details>
-        <summary>样本与使用依据</summary>
+        <summary>案例来源与使用依据</summary>
         <p>{{ c.rights_reference }}</p>
-        <p>快照 {{ c.sample_snapshot_id }}</p>
+        <p>样本记录编号 {{ c.sample_snapshot_id }}</p>
         <code v-for="h in c.sample_hashes" :key="h">{{ h }} </code>
       </details>
     </article>

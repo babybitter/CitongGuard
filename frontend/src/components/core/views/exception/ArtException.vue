@@ -3,9 +3,10 @@
     <div class="flex-cc max-md:!block max-md:text-center">
       <ThemeSvg :src="data.imgUrl" size="100%" class="!w-100" />
       <div class="ml-15 w-75 max-md:mx-auto max-md:mt-10 max-md:w-full max-md:text-center">
+        <h1 class="mb-3 text-2xl font-medium">{{ data.title }}</h1>
         <p class="text-xl leading-7 text-g-600 max-md:text-lg">{{ data.desc }}</p>
         <ElButton type="primary" size="large" @click="backHome" v-ripple class="mt-5">{{
-          data.btnText
+          userStore.isLogin ? data.btnText : $t('login.btnText')
         }}</ElButton>
       </div>
     </div>

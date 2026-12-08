@@ -238,7 +238,7 @@
     if (!allowWorkspaceNavigation()) return
     if (
       captureDrafts.hasSaved() &&
-      !window.confirm('切换项目将清除当前项目暂存在本标签页的巡检草稿和照片选择。确定切换吗？')
+      !window.confirm('切换项目将清除当前项目暂存在本标签页的巡查草稿和照片选择。确定切换吗？')
     ) {
       return
     }

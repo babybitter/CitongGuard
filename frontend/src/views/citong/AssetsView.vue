@@ -171,7 +171,7 @@ async function navigate(assetId?: string, version?: string) {
 function guardNavigation() {
   if (!scope.value) return true
   if (locked.value) {
-    notice.value = '本次提交尚待确认，请先重试确认或核对冲突，再离开当前档案。'
+    notice.value = '请先核对上次提交的结果，再离开档案。'
     return false
   }
   return !panel.value || window.confirm('当前填写尚未保存。确定离开并舍弃填写内容吗？')
@@ -325,7 +325,7 @@ async function reconcile() {
 }
 async function closeEditor() {
   if (locked.value) {
-    notice.value = '提交结果尚未确认，不能直接舍弃并生成另一笔提交。'
+    notice.value = '上次提交的结果还未确认，请先核对。'
     return
   }
   clearEditor()
@@ -341,9 +341,9 @@ async function history() {
   <div class="ct-ui ct-archives">
     <header class="ct-archive-heading">
       <div>
-        <p class="ct-archive-eyebrow">保护对象 · 可追溯记录</p>
-        <h1>古建档案</h1>
-        <p>从古建、建筑与构件定位到观察点，让每次巡检有明确的记录位置。</p>
+        <p class="ct-archive-eyebrow">项目档案</p>
+        <h1>{{ route.meta.title }}</h1>
+        <p>从目录中选择古建筑，查看所属建筑、构件和观察点的位置、照片拍摄要求及历史记录。</p>
       </div>
       <div v-if="data && !panel" class="ct-button-row">
         <button v-if="canWrite && canCreateBelow" type="button" @click="showEditor('import')">
@@ -354,7 +354,7 @@ async function history() {
           class="ct-primary-button"
           @click="showEditor('create')"
         >
-          <Plus :size="18" aria-hidden="true" />{{ selected ? '新增下级' : '建立古建档案' }}
+          <Plus :size="18" aria-hidden="true" />{{ selected ? '新增下级档案' : '建立古建筑档案' }}
         </button>
       </div>
     </header>
@@ -383,11 +383,11 @@ async function history() {
       <div v-if="controller.state.status === 'stale'" class="ct-archive-warning" role="alert">
         {{ resourceFeedback?.message || '内容正在更新，请稍候再操作。' }}
         <button v-if="!controller.state.pending" type="button" @click="controller.refresh()">
-          重新读取
+          刷新档案
         </button>
       </div>
       <div class="ct-archive-layout">
-        <aside class="ct-archive-directory" aria-label="古建档案目录">
+        <aside class="ct-archive-directory" aria-label="古建筑档案目录">
           <div class="ct-directory-title">
             <FolderTree :size="20" aria-hidden="true" />
             <h2>档案目录</h2>
@@ -398,7 +398,7 @@ async function history() {
             :aria-current="!selected ? 'page' : undefined"
             @click="navigate()"
           >
-            全部古建
+            全部古建筑
           </button>
           <ul class="ct-directory-list">
             <li v-for="site in data.roots.items" :key="site.asset_id">
@@ -417,17 +417,17 @@ async function history() {
               </button>
             </li>
           </ul>
-          <p v-if="!data.roots.items.length" class="ct-directory-empty">本项目尚无古建档案。</p>
+          <p v-if="!data.roots.items.length" class="ct-directory-empty">本项目尚无古建筑档案。</p>
           <button
             v-if="data.roots.next_cursor"
             type="button"
             :disabled="controller.state.pending"
             @click="controller.more('roots')"
           >
-            加载更多古建
+            加载更多古建筑
           </button>
           <div v-if="selected" class="ct-directory-path">
-            <p>当前路径</p>
+            <p>档案所在位置</p>
             <ol>
               <li v-for="asset in [...data.ancestors, selected]" :key="asset.asset_id">
                 <button
@@ -443,7 +443,7 @@ async function history() {
         </aside>
         <main class="ct-archive-main">
           <nav class="ct-archive-breadcrumbs" aria-label="档案位置">
-            <button type="button" @click="navigate()">全部古建</button
+            <button type="button" @click="navigate()">全部古建筑</button
             ><template
               v-for="asset in [...data.ancestors, ...(selected ? [selected] : [])]"
               :key="asset.asset_id"
@@ -468,7 +468,7 @@ async function history() {
                 :disabled="workspace.state.revalidating"
                 @click="pendingWrite && send(pendingWrite, true)"
               >
-                重试确认本次提交
+                核对上次提交
               </button>
             </div>
             <div v-if="submitState.status === 'conflict'" class="ct-archive-warning">
@@ -525,7 +525,7 @@ async function history() {
                       :label="statusLabels[selected.status]"
                       :tone="statusTone(selected.status)"
                     /><span>版本 {{ selected.version }}</span
-                    ><span v-if="data.historical">历史快照 · 只读</span>
+                    ><span v-if="data.historical">历史版本（只读）</span>
                   </div>
                 </div>
                 <div v-if="canWrite" class="ct-button-row">
@@ -584,7 +584,7 @@ async function history() {
               </div>
               <dl v-if="tab === 'detail'" class="ct-archive-facts">
                 <div>
-                  <dt>稳定编码</dt>
+                  <dt>档案编号</dt>
                   <dd>{{ selected.code }}</dd>
                 </div>
                 <div>
@@ -603,7 +603,7 @@ async function history() {
                   <dt>位置核验</dt>
                   <dd>
                     {{
-                      { unknown: '尚未核验', draft: '待核验', confirmed: '已记录确认' }[
+                      { unknown: '尚未核验', draft: '待核验', confirmed: '已核实' }[
                         selected.location_verification
                       ]
                     }}
@@ -729,7 +729,7 @@ async function history() {
           </template>
           <section v-else class="ct-archive-panel">
             <div class="ct-section-heading">
-              <h2>项目古建</h2>
+              <h2>项目古建筑</h2>
               <span v-if="!data.canMaintain" class="ct-readonly">只读访问</span>
             </div>
             <div v-if="data.roots.items.length" class="ct-child-grid">
@@ -740,7 +740,7 @@ async function history() {
                 class="ct-child-card"
                 @click="navigate(site.asset_id)"
               >
-                <span class="ct-child-kind">古建档案</span><strong>{{ site.name }}</strong
+                <span class="ct-child-kind">古建筑档案</span><strong>{{ site.name }}</strong
                 ><small>{{ site.code }}</small
                 ><StatusTag :label="statusLabels[site.status]" :tone="statusTone(site.status)" />
               </button>
@@ -748,14 +748,14 @@ async function history() {
             <div v-else class="ct-archive-empty">
               <Building2 :size="40" aria-hidden="true" />
               <h2>为本项目建立第一份档案</h2>
-              <p>从古建名称与稳定编码开始，逐步补充建筑、构件、观察点和复拍要求。</p>
+              <p>从古建名称与档案编号开始，逐步补充建筑、构件、观察点和复拍要求。</p>
               <button
                 v-if="data.canMaintain && !workspace.state.revalidating"
                 type="button"
                 class="ct-primary-button"
                 @click="showEditor('create')"
               >
-                建立古建草稿
+                新建档案草稿
               </button>
               <p v-else>当前没有建档权限，请联系项目负责人安排。</p>
             </div>

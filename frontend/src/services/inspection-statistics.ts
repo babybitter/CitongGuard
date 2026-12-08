@@ -4,14 +4,14 @@ import { createTransport } from './transport.ts'
 
 export const reasons: Record<string, string> = {
   demonstration_point: '演示点位',
-  cancelled_after_freeze: '冻结后取消',
+  cancelled_after_freeze: '计划确定后取消',
   not_submitted: '尚未提交',
   supplement_requested: '已要求补证',
   evidence_ineligible: '证据不满足统计条件',
   conflicting_coverage: '覆盖意见有分歧',
-  limited_coverage: '已核对为受限覆盖',
+  limited_coverage: '已确认部分范围无法检查',
   confirmed_coverage: '已核对要求范围及证据',
-  coverage_not_assessed: '尚无覆盖核对',
+  coverage_not_assessed: '巡查范围待核实',
 }
 const count = (v: unknown) =>
   typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : invalid()
@@ -21,10 +21,10 @@ const request = createTransport()
 export const reviewStates = {
   assigned: '待受理',
   in_review: '复核中',
-  confirmed: '确认',
+  confirmed: '已确认',
   corrected: '已纠正',
-  false_positive: '误报',
-  needs_evidence: '待补证',
+  false_positive: '已判误报',
+  needs_evidence: '已退回补充证据',
   disputed: '有争议',
 } as const
 

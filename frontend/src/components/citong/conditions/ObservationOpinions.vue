@@ -38,19 +38,19 @@ onBeforeUnmount(() => reviews.dispose())
 </script>
 
 <template>
-  <section class="opinions" aria-label="包含本观察版本的巡检复核意见">
+  <section class="opinions" aria-label="包含本观察版本的巡查复核意见">
     <h5>专业复核意见</h5>
     <p class="meta">
-      展示来源中包含本观察版本及证据快照的巡检复核意见；一次复核可能覆盖多条观察，不代表逐图诊断。
+      这里列出引用本次观察及其证据的专家意见。一份意见可能涉及多条观察，请核对适用范围。
     </p>
     <p v-if="reviews.state.status === 'idle'" class="meta">尚未读取本观察版本的意见。</p>
-    <p v-if="reviews.state.pending" role="status">正在核对当前读取权限与意见版本…</p>
+    <p v-if="reviews.state.pending" role="status">正在核对复核意见…</p>
     <p v-if="feedback" role="alert">
       {{ feedback.message }}
       <span v-if="reviews.state.data">以下为上次已读取内容，尚未完成本次核对。</span>
     </p>
     <p v-if="reviews.state.status === 'empty'" role="status">
-      当前权限下没有可读取的匹配意见；这不代表该观察已通过专业确认。
+      暂无可查看的对应意见，此处无法确认专家是否已签认。
     </p>
     <article v-for="item in items" :key="item.decision.id" class="opinion">
       <strong>{{ reviewLabels[item.decision.outcome] }}</strong>
@@ -59,7 +59,7 @@ onBeforeUnmount(() => reviews.dispose())
       <p class="opinion-text">理由：{{ item.decision.reason }}</p>
       <p class="meta identifier">专家账号：{{ item.decision.expert_account_id }}</p>
       <p class="meta">专业范围：{{ item.decision.professional_scope }}</p>
-      <p class="meta">该次巡检复核共覆盖 {{ item.review.sources.length }} 条精确观察。</p>
+      <p class="meta">该次巡查复核共覆盖 {{ item.review.sources.length }} 条观察记录。</p>
       <p v-if="item.current_review_version !== item.review.version" class="history-notice">
         这是复核 v{{ item.review.version }} 的历史意见。当前复核为 v{{
           item.current_review_version
@@ -75,10 +75,10 @@ onBeforeUnmount(() => reviews.dispose())
         <summary>意见与来源版本</summary>
         <p class="identifier">复核 {{ item.review.review_id }} / v{{ item.review.version }}</p>
         <p class="identifier">决定 {{ item.decision.id }}</p>
-        <p class="identifier">证据指纹 {{ item.decision.evidence_fingerprint }}</p>
+        <p class="identifier">证据校验值 {{ item.decision.evidence_fingerprint }}</p>
         <p class="identifier">观察 {{ observation.observation_id }} / v{{ observation.version }}</p>
         <p class="identifier">快照 {{ observation.snapshot_id }}</p>
-        <p class="identifier">快照摘要 {{ observation.manifest_sha256 }}</p>
+        <p class="identifier">快照校验值 {{ observation.manifest_sha256 }}</p>
         <ul>
           <li v-for="source in item.review.sources" :key="source.observation_id" class="identifier">
             复核来源：{{ source.observation_id }} / v{{ source.observation_version }}
@@ -99,8 +99,8 @@ onBeforeUnmount(() => reviews.dispose())
           : feedback
             ? '重试读取意见'
             : reviews.state.data
-              ? '继续读取匹配意见'
-              : '读取本观察版本的复核意见'
+              ? '加载更多意见'
+              : '查看本次观察的复核意见'
       }}
     </button>
   </section>

@@ -1,3 +1,4 @@
+import { pageTitles } from '../domain/page-titles.ts'
 import type { AppRouteRecord } from '@/types/router'
 import { useMenuStore } from '@/store/modules/menu'
 import { workspace } from '@/state/workspace.ts'
@@ -22,7 +23,7 @@ const CITONG_MENU_ITEMS: CitongMenuMetaItem[] = [
     key: 'home',
     pathSuffix: 'home',
     name: 'project-home',
-    title: '工作台',
+    title: pageTitles.home,
     icon: 'ri:dashboard-line',
     fixedTab: true
   },
@@ -30,48 +31,48 @@ const CITONG_MENU_ITEMS: CitongMenuMetaItem[] = [
     key: 'assets',
     pathSuffix: 'assets',
     name: 'project-assets',
-    title: '古建档案',
+    title: pageTitles.assets,
     icon: 'ri:building-2-line'
   },
   {
     key: 'inspections',
     pathSuffix: 'inspections',
     name: 'project-inspections',
-    title: '我的巡检',
+    title: pageTitles.inspections,
     icon: 'ri:camera-lens-line'
   },
   {
     key: 'issues',
     pathSuffix: 'issues',
     name: 'project-conditions',
-    title: '病害事项',
+    title: pageTitles.issues,
     icon: 'ri:git-branch-line'
   },
   {
     key: 'reviews',
     pathSuffix: 'reviews',
     name: 'project-reviews',
-    title: '专家复核',
+    title: pageTitles.reviews,
     icon: 'ri:shield-check-line'
   },
   {
     key: 'followups',
     pathSuffix: 'followups',
     name: 'project-followups',
-    title: '复查任务',
+    title: pageTitles.followups,
     icon: 'ri:loop-left-line'
   },
   {
     key: 'knowledge',
     pathSuffix: 'knowledge',
     name: 'project-knowledge',
-    title: '知识资料',
+    title: pageTitles.knowledge,
     icon: 'ri:book-open-line',
     extraChildren: [
       {
         pathSuffix: 'cases',
         name: 'project-cases',
-        title: '相似案例与样本',
+        title: pageTitles.cases,
         icon: 'ri:lightbulb-line'
       }
     ]
@@ -80,13 +81,13 @@ const CITONG_MENU_ITEMS: CitongMenuMetaItem[] = [
     key: 'sop',
     pathSuffix: 'sop',
     name: 'project-sop',
-    title: 'SOP 模板',
+    title: pageTitles.sop,
     icon: 'ri:flow-chart',
     extraChildren: [
       {
         pathSuffix: 'sop/instances',
         name: 'sop-instances',
-        title: 'SOP 实例进度',
+        title: pageTitles.instances,
         icon: 'ri:task-line'
       }
     ]
@@ -95,28 +96,28 @@ const CITONG_MENU_ITEMS: CitongMenuMetaItem[] = [
     key: 'reports',
     pathSuffix: 'reports',
     name: 'project-reports',
-    title: '巡检报告',
+    title: pageTitles.reports,
     icon: 'ri:file-text-line'
   },
   {
     key: 'models',
     pathSuffix: 'models',
     name: 'project-models',
-    title: '模型版本',
+    title: pageTitles.models,
     icon: 'ri:cpu-line'
   },
   {
     key: 'members',
     pathSuffix: 'members',
     name: 'project-members',
-    title: '项目成员',
+    title: pageTitles.members,
     icon: 'ri:team-line'
   },
   {
     key: 'config',
     pathSuffix: 'config',
     name: 'project-config',
-    title: '项目配置',
+    title: pageTitles.config,
     icon: 'ri:settings-4-line'
   }
 ]
@@ -129,7 +130,7 @@ export function buildShowcaseMenuGroup(): AppRouteRecord {
     path: '/showcase',
     name: 'ShowcaseGroup',
     meta: {
-      title: 'AI 研判与科研基准',
+      title: pageTitles.showcaseGroup,
       icon: 'ri:sparkling-2-line'
     },
     children: [
@@ -138,7 +139,7 @@ export function buildShowcaseMenuGroup(): AppRouteRecord {
         name: 'showcase-inspect',
         component: '/showcase/ShowcaseInspectView',
         meta: {
-          title: 'AI 多模态巡检台',
+          title: pageTitles.inspectDemo,
           icon: 'ri:scan-2-line',
           keepAlive: true
         }
@@ -148,7 +149,7 @@ export function buildShowcaseMenuGroup(): AppRouteRecord {
         name: 'showcase-rag',
         component: '/showcase/ShowcaseRagView',
         meta: {
-          title: '非遗国标 RAG 库',
+          title: pageTitles.knowledgeLookup,
           icon: 'ri:database-2-line',
           keepAlive: true
         }
@@ -158,7 +159,7 @@ export function buildShowcaseMenuGroup(): AppRouteRecord {
         name: 'showcase-benchmarks',
         component: '/showcase/ShowcaseBenchmarksView',
         meta: {
-          title: '实测基准与溯源',
+          title: pageTitles.benchmarks,
           icon: 'ri:bar-chart-box-line',
           keepAlive: true
         }
@@ -209,7 +210,7 @@ export function buildProjectMenuGroup(
     path: '/projects',
     name: 'ProjectWorkspaceGroup',
     meta: {
-      title: '预防性保护工作空间',
+      title: pageTitles.projectGroup,
       icon: 'ri:ancient-pavilion-line'
     },
     children

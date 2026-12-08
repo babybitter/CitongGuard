@@ -8,7 +8,7 @@
 
       <div class="auth-right-wrap">
         <div class="form">
-          <h3 class="title">{{ $t('login.title') }}</h3>
+          <h1 class="title">{{ $t('login.title') }}</h1>
           <p class="sub-title">{{ $t('login.subTitle') }}</p>
 
           <ElAlert

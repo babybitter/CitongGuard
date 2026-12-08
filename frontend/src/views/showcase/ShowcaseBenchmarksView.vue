@@ -7,25 +7,25 @@
           <span
             class="inline-block rounded-full bg-theme/10 px-2.5 py-0.5 text-xs font-medium text-theme"
           >
-            {{ batch ? '模拟测试 · 第 ' + batch + ' 批' : '归档实验 · Benchmarks & Citations' }}
+            {{ batch ? '模拟测试 · 第 ' + batch + ' 批' : '已归档的实验' }}
           </span>
           <h1 class="mt-2 text-2xl font-semibold text-g-900">
-            实验测评与数据溯源
+            AI 效果评测
           </h1>
           <p class="mt-1 text-sm text-g-600">
-            {{ batch ? '当前 Exp1–Exp3 展示本批模拟样本的计算结果。' : '当前 Exp1–Exp3 展示项目归档实验结果。' }} 调研与官方统计见页底。
+            {{ batch ? '以下三项评测使用本批模拟样本，展示图片识别、资料检索和建议核查的结果。' : '查看图片识别、资料检索和建议核查的归档结果，也可运行一批模拟样本进行比较。' }} 调研与官方统计见页底。
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <ElButton type="primary" @click="runBenchmarkTest">一键测试</ElButton>
+          <ElButton type="primary" @click="runBenchmarkTest">运行模拟评测</ElButton>
           <ElButton v-if="batch" @click="showArchivedBenchmarks">查看归档结果</ElButton>
           <ElButton @click="go('/showcase/inspect')">
             <ArtSvgIcon icon="ri:scan-2-line" class="mr-1.5" />
-            多模态巡检演示
+            体验 AI 辅助巡查
           </ElButton>
           <ElButton @click="go('/showcase/rag-kb')">
             <ArtSvgIcon icon="ri:database-2-line" class="mr-1.5" />
-            查阅 50 条知识库
+            查询保护知识
           </ElButton>
         </div>
       </div>
@@ -37,25 +37,25 @@
         icon="ri:focus-3-line"
         icon-style="bg-theme"
         :title="`${(exp1.macro_mean_f1 * 100).toFixed(2)}%`"
-        :description="`Exp1 端侧像素分割宏平均 F1（${exp1.total_images} 图 ${exp1.total_eval_tasks} 任务，均耗时 ${exp1.overall_mean_latency_ms}ms）`"
+        :description="`病害区域识别综合得分（宏平均 F1，${exp1.total_images} 张图、${exp1.total_eval_tasks} 项任务，平均 ${exp1.overall_mean_latency_ms}ms）`"
       />
       <ArtStatsCard
         icon="ri:search-eye-line"
         icon-style="bg-emerald-600"
         :title="`${(exp2.rag_metrics.hybrid.recall_at_3 * 100).toFixed(1)}%`"
-        :description="`Exp2 混合 RAG Recall@3（Recall@5 达 ${(exp2.rag_metrics.hybrid.recall_at_5 * 100).toFixed(0)}%，红线漏报 ${exp2.guardrail_metrics.fn} 例）`"
+        :description="`前三条搜索结果找到目标资料的比例（前五条为 ${(exp2.rag_metrics.hybrid.recall_at_5 * 100).toFixed(0)}%，漏报禁用做法 ${exp2.guardrail_metrics.fn} 例）`"
       />
       <ArtStatsCard
         icon="ri:shield-check-line"
         icon-style="bg-amber-600"
         :title="`${(exp3.citong_rag_metrics.compliant_no_violation_rate * 100).toFixed(1)}%`"
-        :description="`Exp3 合规无红线率（规范引证率从 ${(exp3.baseline_metrics.std_citation_rate * 100).toFixed(0)}% 提升至 ${(exp3.citong_rag_metrics.std_citation_rate * 100).toFixed(0)}%）`"
+        :description="`未出现禁用建议的比例（对照组与辅助组的规范引用率分别为 ${(exp3.baseline_metrics.std_citation_rate * 100).toFixed(0)}% 和 ${(exp3.citong_rag_metrics.std_citation_rate * 100).toFixed(0)}%）`"
       />
       <ArtStatsCard
         icon="ri:landmark-line"
         icon-style="bg-sky-600"
         title="5,300+ 处"
-        description="泉州登记不可移动文物基数 · 2024 年接待游客 10,109.75 万人次"
+        description="泉州登记的不可移动文物 · 2024 年接待游客 10,109.75 万人次"
       />
     </div>
 
@@ -65,14 +65,14 @@
         <div class="mb-3 flex items-center justify-between">
           <div>
             <h2 class="text-base font-semibold text-g-900">
-              Exp1：四类砖石典型病害像素分割对比（%）
+              四类砖石病害的区域识别效果（%）
             </h2>
             <p class="text-xs text-g-500">
-              分辨率 {{ exp1.resolution }} · 比例尺 {{ exp1.scale_mm_per_px }} mm/px · 宏平均 IoU
+              分辨率 {{ exp1.resolution }} · 比例尺 {{ exp1.scale_mm_per_px }} 毫米/像素 · 各类病害的平均区域重合度（IoU）
               {{ (exp1.macro_mean_iou * 100).toFixed(2) }}%
             </p>
           </div>
-          <ElTag size="small" type="success" effect="light">{{ batch ? '模拟测试' : '归档实测' }}</ElTag>
+          <ElTag size="small" type="success" effect="light">{{ batch ? '模拟测试' : '归档实验（合成图像）' }}</ElTag>
         </div>
         <ArtBarChart
           height="280px"
@@ -88,13 +88,13 @@
         <div class="mb-3 flex items-center justify-between">
           <div>
             <h2 class="text-base font-semibold text-g-900">
-              Exp2–Exp3：RAG 消融与 LLM 合规拦截跃升对比（%）
+              使用保护资料前后的检索和建议质量（%）
             </h2>
             <p class="text-xs text-g-500">
-              对照模型：{{ exp3.model }}（{{ exp3.total_cases }} 例场景消融）
+              对照模型：{{ exp3.model }}（{{ exp3.total_cases }} 个测试案例）
             </p>
           </div>
-          <ElTag size="small" type="warning" effect="light">Baseline vs CitongGuard</ElTag>
+          <ElTag size="small" type="warning" effect="light">对照组与刺桐智护</ElTag>
         </div>
         <ArtBarChart
           height="280px"
@@ -111,33 +111,35 @@
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <div class="art-card-sm p-5">
         <h3 class="mb-3 text-base font-semibold text-g-900">
-          Exp1 分病害端侧视觉分割精度明细（{{ exp1.total_images }} 图像 / {{ exp1.total_eval_tasks }} 任务）
+          各类病害识别明细（{{ exp1.total_images }} 张图、{{ exp1.total_eval_tasks }} 项任务）
         </h3>
         <ElTable :data="exp1TableRows" border stripe size="small">
           <ElTableColumn prop="label" label="病害检测任务" min-width="140" />
           <ElTableColumn prop="count" label="样本数" width="70" align="center" />
-          <ElTableColumn prop="iou" label="Mean IoU" width="92" align="right" />
-          <ElTableColumn prop="f1" label="Mean F1" width="92" align="right" />
+          <ElTableColumn prop="iou" label="重合度 IoU" width="92" align="right" />
+          <ElTableColumn prop="f1" label="综合分 F1" width="92" align="right" />
           <ElTableColumn prop="latency" label="平均耗时" width="90" align="right" />
         </ElTable>
         <p class="mt-2.5 text-xs text-g-500">
-          其中裂隙宽度定量测量（<code class="px-1 rounded bg-g-200">stone_crack</code>）平均绝对误差
-          MAE = <strong>{{ exp1.tasks.stone_crack.width_mae_mm }} mm</strong>，最大误差
+          IoU 表示识别区域与已知病害区域的重合程度。F1 综合考虑误报和漏报，两项得分越高越好。
+          裂隙宽度测量的平均绝对误差
+          （MAE）为 <strong>{{ exp1.tasks.stone_crack.width_mae_mm }} mm</strong>，最大误差
           <strong>{{ exp1.tasks.stone_crack.width_max_err_mm }} mm</strong>。
         </p>
       </div>
 
       <div class="art-card-sm p-5">
         <h3 class="mb-3 text-base font-semibold text-g-900">
-          Exp2 知识库检索（{{ exp2.rag_queries }} 查询）与 Agent 4 红线拦截（{{ exp2.guardrail_cases }} 案例）
+          资料检索（{{ exp2.rag_queries }} 次查询）与建议质量（含 {{ exp2.guardrail_cases }} 例禁用做法检查）
         </h3>
         <ElTable :data="exp23TableRows" border stripe size="small">
-          <ElTableColumn prop="metric" label="评估维度" min-width="150" />
-          <ElTableColumn prop="baseline" label="无 RAG / 关键词基线" width="135" align="right" />
-          <ElTableColumn prop="hybrid" label="刺桐智护融合引擎" width="135" align="right" />
+          <ElTableColumn prop="metric" label="评测指标" min-width="150" />
+          <ElTableColumn prop="baseline" label="对照组" width="135" align="right" />
+          <ElTableColumn prop="hybrid" label="刺桐智护" width="135" align="right" />
         </ElTable>
         <p class="mt-2.5 text-xs text-g-500">
-          Exp2 红线审校器在 {{ exp2.guardrail_cases }} 例测试中取得 TP={{ exp2.guardrail_metrics.tp }}、TN={{ exp2.guardrail_metrics.tn }}、FP={{ exp2.guardrail_metrics.fp }}、FN={{ exp2.guardrail_metrics.fn }}（拦截召回率 <strong>{{ (exp2.guardrail_metrics.interception_recall * 100).toFixed(1) }}%</strong>，准确率 <strong>{{ (exp2.guardrail_metrics.accuracy * 100).toFixed(2) }}%</strong>，平均耗时 {{ exp2.guardrail_metrics.mean_latency_ms }}ms）。
+          检索评测看目标资料是否出现在前几条结果中。排名得分取首个相关结果名次的倒数，再计算平均值（MRR）。
+          禁用做法检查在 {{ exp2.guardrail_cases }} 例测试中，正确拦截{{ exp2.guardrail_metrics.tp }}例，正确放行{{ exp2.guardrail_metrics.tn }}例，误拦{{ exp2.guardrail_metrics.fp }}例，漏拦{{ exp2.guardrail_metrics.fn }}例（应拦截案例中实际拦下的比例为 <strong>{{ (exp2.guardrail_metrics.interception_recall * 100).toFixed(1) }}%</strong>，准确率 <strong>{{ (exp2.guardrail_metrics.accuracy * 100).toFixed(2) }}%</strong>，平均耗时 {{ exp2.guardrail_metrics.mean_latency_ms }}ms）。
         </p>
       </div>
     </div>
@@ -147,18 +149,18 @@
       <div class="art-card-sm p-5">
         <div class="mb-3 flex items-center justify-between">
           <h3 class="text-base font-semibold text-g-900">
-            泉州实证预调研痛点与关切分布（n_valid = {{ survey.n_valid }}）
+            泉州一线人员调研（有效答卷 {{ survey.n_valid }} 份）
           </h3>
-          <ElTag size="small" type="info" effect="plain">survey_pilot_summary.json</ElTag>
+          <ElTag size="small" type="info" effect="plain">前期调研</ElTag>
         </div>
         <ElTable :data="surveyPainRows" border size="small">
-          <ElTableColumn prop="pain" label="核心实地痛点（Q4 加权排序）" min-width="230" />
+          <ElTableColumn prop="pain" label="受访者遇到的困难（第 4 题）" min-width="230" />
           <ElTableColumn prop="score" label="加权得分" width="90" align="right" />
           <ElTableColumn prop="top1" label="首选票数" width="85" align="center" />
         </ElTable>
         <div class="mt-3 rounded-lg border border-g-300 bg-g-100 p-3 text-xs text-g-700 leading-relaxed">
           <div class="font-medium text-g-900 mb-1">
-            受访一线实践核心顾虑与原话摘录（Q14 高频关注）：
+            受访者最关心的问题（第 14 题）
           </div>
           <p>• 未经专业资质工程师复核直接施工造成误损（7/12 关注） · 材料配比与本地砖石差异（7/12 关注）</p>
           <p class="mt-1 italic text-g-600">
@@ -169,7 +171,7 @@
 
       <div class="art-card-sm p-5">
         <h3 class="mb-3 text-base font-semibold text-g-900">
-          官方统计公报、法规非遗名录与学术文献溯源
+          数据与资料出处
         </h3>
         <div class="space-y-3 text-xs leading-relaxed text-g-700">
           <div class="rounded-lg border border-g-300 p-3">
@@ -198,7 +200,7 @@
           <div class="rounded-lg border border-g-300 p-3">
             <div class="font-semibold text-g-900">三、核心参考学术文献</div>
             <p class="mt-1">
-              CrackFormer (ICCV 2021) · RAG (NeurIPS 2020) · Qwen-VL (arXiv:2308.12966) · BGE M3 (arXiv:2402.03216) · Ultralytics YOLOv8 (2023)
+              CrackFormer (ICCV 2021) · 检索增强生成（RAG，NeurIPS 2020） · Qwen-VL (arXiv:2308.12966) · BGE M3 (arXiv:2402.03216) · Ultralytics YOLOv8 (2023)
             </p>
           </div>
         </div>
@@ -237,25 +239,25 @@
   const exp1ChartLabels = taskKeys.map((key) => taskLabels[key])
   const exp1ChartSeries = computed<BarDataItem[]>(() => [
     {
-      name: 'Mean IoU (%)',
+      name: '平均重合度（IoU）',
       data: taskKeys.map((key) => Number((exp1.value.tasks[key].mean_iou * 100).toFixed(2)))
     },
     {
-      name: 'Mean F1 (%)',
+      name: '平均综合分（F1）',
       data: taskKeys.map((key) => Number((exp1.value.tasks[key].mean_f1 * 100).toFixed(2)))
     }
   ])
 
   const exp23ChartLabels = [
-    'RAG Recall@3',
-    'RAG MRR',
+    '前三条命中率',
+    '首个命中排名得分',
     '传统工艺覆盖',
-    '国标规范引证',
-    '合规无红线率'
+    '规范引用',
+    '无禁用建议'
   ]
   const exp23ChartSeries = computed<BarDataItem[]>(() => [
     {
-      name: '基线模型 / 关键词检索',
+      name: '基础模型或关键词检索',
       data: [
         Number((exp2.value.rag_metrics.baseline.recall_at_3 * 100).toFixed(1)),
         Number((exp2.value.rag_metrics.baseline.mrr * 100).toFixed(1)),
@@ -265,7 +267,7 @@
       ]
     },
     {
-      name: '刺桐智护融合引擎',
+      name: '刺桐智护',
       data: [
         Number((exp2.value.rag_metrics.hybrid.recall_at_3 * 100).toFixed(1)),
         Number((exp2.value.rag_metrics.hybrid.mrr * 100).toFixed(1)),
@@ -289,27 +291,27 @@
 
   const exp23TableRows = computed(() => [
     {
-      metric: 'Exp2 RAG Recall@1',
+      metric: '首条结果命中率',
       baseline: `${(exp2.value.rag_metrics.baseline.recall_at_1 * 100).toFixed(1)}%`,
       hybrid: `${(exp2.value.rag_metrics.hybrid.recall_at_1 * 100).toFixed(1)}%`
     },
     {
-      metric: 'Exp2 RAG Recall@3 / Recall@5',
+      metric: '前三条 / 前五条结果命中率',
       baseline: `${(exp2.value.rag_metrics.baseline.recall_at_3 * 100).toFixed(1)}% / ${(exp2.value.rag_metrics.baseline.recall_at_5 * 100).toFixed(1)}%`,
       hybrid: `${(exp2.value.rag_metrics.hybrid.recall_at_3 * 100).toFixed(1)}% / ${(exp2.value.rag_metrics.hybrid.recall_at_5 * 100).toFixed(1)}%`
     },
     {
-      metric: 'Exp3 传统工艺要点覆盖率',
+      metric: '传统工艺要点覆盖率',
       baseline: `${(exp3.value.baseline_metrics.craft_coverage_rate * 100).toFixed(2)}%`,
       hybrid: `${(exp3.value.citong_rag_metrics.craft_coverage_rate * 100).toFixed(2)}%`
     },
     {
-      metric: 'Exp3 权威标准引证率 & 复核提示率',
+      metric: '引用规范 / 提醒复核的比例',
       baseline: `${(exp3.value.baseline_metrics.std_citation_rate * 100).toFixed(1)}% / ${(exp3.value.baseline_metrics.review_notice_rate * 100).toFixed(1)}%`,
       hybrid: `${(exp3.value.citong_rag_metrics.std_citation_rate * 100).toFixed(1)}% / ${(exp3.value.citong_rag_metrics.review_notice_rate * 100).toFixed(1)}%`
     },
     {
-      metric: 'Exp3 禁用红线违规率（越低越好）',
+      metric: '出现禁用建议的比例（越低越好）',
       baseline: `${(exp3.value.baseline_metrics.redline_violation_rate * 100).toFixed(1)}%`,
       hybrid: `${(exp3.value.citong_rag_metrics.redline_violation_rate * 100).toFixed(1)}%（触发自动重写 ${exp3.value.citong_rag_metrics.rewrite_triggered_count} 次）`
     }

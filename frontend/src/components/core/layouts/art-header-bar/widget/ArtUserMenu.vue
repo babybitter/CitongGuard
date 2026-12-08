@@ -34,15 +34,15 @@
         <ul class="py-4 mt-3 border-t border-g-300/80">
           <li class="btn-item" @click="goPage('/showcase/inspect')">
             <ArtSvgIcon icon="ri:scan-2-line" />
-            <span>AI 多模态巡检台</span>
+            <span>{{ pageTitles.inspectDemo }}</span>
           </li>
           <li class="btn-item" @click="goPage('/showcase/rag-kb')">
             <ArtSvgIcon icon="ri:database-2-line" />
-            <span>非遗国标 RAG 库</span>
+            <span>{{ pageTitles.knowledgeLookup }}</span>
           </li>
           <li class="btn-item" @click="goPage('/showcase/benchmarks')">
             <ArtSvgIcon icon="ri:bar-chart-box-line" />
-            <span>实测基准与溯源</span>
+            <span>{{ pageTitles.benchmarks }}</span>
           </li>
           <li v-if="isAuthenticated" class="btn-item" @click="lockScreen()">
             <ArtSvgIcon icon="ri:lock-line" />
@@ -60,6 +60,7 @@
 </template>
 
 <script setup lang="ts">
+  import { pageTitles } from '@/domain/page-titles'
   import { computed, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { useRouter } from 'vue-router'
@@ -80,14 +81,14 @@
 
   const isAuthenticated = computed(() => workspace.state.sessionState === 'authenticated')
   const displayName = computed(
-    () => workspace.state.account?.display_name || userStore.getUserInfo.userName || '科普访客'
+    () => workspace.state.account?.display_name || userStore.getUserInfo.userName || '访客'
   )
   const roleSubtitle = computed(() => {
-    if (!isAuthenticated.value) return '离线演示与 AI 研判体验'
+    if (!isAuthenticated.value) return '可使用公开的 AI 工具与评测'
     const projectName = workspace.state.capabilities?.project.name
     const navCount = workspace.state.capabilities?.navigation_keys.length
     return projectName
-      ? `${projectName} · 已开放 ${navCount ?? 0} 个模块`
+      ? `${projectName} · 已开放 ${navCount ?? 0} 项项目功能`
       : '已登录刺桐智护工作空间'
   })
 
@@ -118,7 +119,7 @@
           if (!allowWorkspaceNavigation()) return
           if (
             captureDrafts.hasSaved() &&
-            !window.confirm('退出登录将清除本标签页暂存的巡检草稿和照片选择。确定退出吗？')
+            !window.confirm('退出登录将清除本标签页暂存的巡查草稿和照片选择。确定退出吗？')
           ) {
             return
           }

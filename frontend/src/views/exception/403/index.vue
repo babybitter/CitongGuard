@@ -2,7 +2,7 @@
 <template>
   <ArtException
     :data="{
-      title: '403',
+      title: '没有访问权限',
       desc: $t('exceptionPage.403'),
       btnText: $t('exceptionPage.gohome'),
       imgUrl

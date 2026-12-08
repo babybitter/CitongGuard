@@ -175,14 +175,14 @@ async function submit() {
     </button>
     <template v-else>
       <fieldset :disabled="sending || uncertain">
-        <legend>选择本次新观察</legend>
-        <p>在同一点位的巡检任务保存观察并提交，再回到这里绑定证据。</p>
+        <legend>选择本次现场观察</legend>
+        <p>先在同一观察点的巡查任务中保存并提交新观察，再回到这里选择证据。</p>
         <button v-if="!listed || cursor" type="button" :disabled="loading" @click="loadExecutions">
-          {{ listed ? '继续载入巡检任务' : '读取我的巡检任务' }}
+          {{ listed ? '加载更多巡查任务' : '查看我的巡查任务' }}
         </button>
         <p v-if="listed && !executions.length">当前已加载任务中没有匹配点位。</p>
         <label
-          >巡检任务<select v-model="execId">
+          >巡查任务<select v-model="execId">
             <option value="">请选择</option>
             <option v-for="e in executions" :key="e.id" :value="e.id">
               {{ e.id }} · {{ new Date(e.due_at).toLocaleString('zh-CN') }}
@@ -195,7 +195,7 @@ async function submit() {
             name: 'inspection-detail',
             params: { projectId: task.project_id, inspectionId: execId },
           }"
-          >打开巡检任务采集新观察</RouterLink
+          >打开巡查任务记录现场情况</RouterLink
         >
         <label
           >已绑定证据的新观察<select v-model="obsId">
@@ -227,7 +227,7 @@ async function submit() {
         </label>
       </fieldset>
       <button type="button" :disabled="sending" @click="submit">
-        {{ uncertain ? '用原请求核对并重试' : '提交复查反馈' }}
+        {{ uncertain ? '核对并重试上次提交' : '提交复查反馈' }}
       </button>
     </template>
     <p v-if="notice" role="status">{{ notice }}</p>

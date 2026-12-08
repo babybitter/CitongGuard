@@ -121,9 +121,9 @@ const images = computed(() => [
   ...(result.value?.observation.files.map((f) => ({
     ...f,
     original_file_id: f.file_id,
-    name: { overall: '全景', context: '环境与邻接', detail: '细部' }[f.role] + '原图',
+    name: { overall: '全景', context: '周边环境', detail: '细部' }[f.role] + '原图',
   })) ?? []),
-  ...(result.value?.working_images.map((i) => ({ ...i, name: '规范化工作图' })) ?? []),
+  ...(result.value?.working_images.map((i) => ({ ...i, name: '校正后的工作图' })) ?? []),
 ])
 const image = computed(() => images.value.find((i) => i.file_id === fileId.value))
 const regions = computed(
@@ -188,7 +188,7 @@ function up(e: PointerEvent) {
 </script>
 <template>
   <section aria-label="所选观察的证据">
-    <p v-if="busy" role="status">正在读取精确版本的证据…</p>
+    <p v-if="busy" role="status">正在加载此版本的证据…</p>
     <p v-if="error" role="alert">
       {{ failureFeedback(error).message }}
       <button type="button" :disabled="busy" @click="load()">重新读取证据</button>
@@ -219,7 +219,7 @@ function up(e: PointerEvent) {
             :disabled="preview.state[fileId]?.pending"
             @click="showImage(fileId)"
           >
-            读取受控图片
+            查看证据图片
           </button>
           <p v-if="preview.state[fileId]?.error" role="alert">
             {{ failureFeedback(preview.state[fileId]?.error).message }}
@@ -254,14 +254,14 @@ function up(e: PointerEvent) {
             </svg>
           </div>
           <p v-if="regions.length">
-            点击或拖选图像区域可定位候选。{{
+            点击或拖选图片区域，查看该处已标记的疑点。{{
               matches.length ? '命中 ' + matches.length + ' 项。' : ''
             }}
           </p>
         </section>
         <section>
-          <h4>候选记录</h4>
-          <p v-if="!result.candidates.length">该精确版本没有可读候选。</p>
+          <h4>疑点记录</h4>
+          <p v-if="!result.candidates.length">此版本暂无可查看的疑点记录。</p>
           <ul>
             <li
               v-for="c in result.candidates"
@@ -274,15 +274,15 @@ function up(e: PointerEvent) {
                 @click="selectCandidate(c)"
               >
                 {{ c.label_hint || c.candidate_key }} ·
-                {{ c.origin_kind === 'human' ? '人工候选' : '模型候选' }}
+                {{ c.origin_kind === 'human' ? '人工标记的疑点' : '模型标记的疑点' }}
               </button>
               <p v-if="chosen === c.candidate_id">
-                {{ c.reason }} · {{ c.region ? '与规范化图像区域绑定' : '未记录图像区域' }}
+                {{ c.reason }} · {{ c.region ? '已标记图片位置' : '未记录图像区域' }}
               </p>
             </li>
           </ul>
           <button v-if="result.next_cursor" type="button" :disabled="busy" @click="load(true)">
-            继续读取候选
+            加载更多疑点
           </button>
         </section>
       </div>

@@ -5,7 +5,7 @@
  *
  * @module utils/router
  */
-import { RouteLocationNormalized, RouteRecordRaw } from 'vue-router'
+import { RouteLocationNormalized, RouteRecordRaw, type Router } from 'vue-router'
 import AppConfig from '@/config'
 import NProgress from 'nprogress'
 import 'nprogress/nprogress.css'
@@ -59,4 +59,15 @@ export const formatMenuTitle = (title: string): string => {
     return title
   }
   return ''
+}
+
+/** 已打开的标签和搜索历史可能仍保存着旧的页面名称。 */
+export function formatSavedPageTitle(router: Router, path: string, savedTitle: string): string {
+  if (path?.startsWith('/')) {
+    const route = router.resolve(path)
+    if (route.name !== 'not-found' && typeof route.meta.title === 'string') {
+      return formatMenuTitle(route.meta.title)
+    }
+  }
+  return formatMenuTitle(savedTitle)
 }

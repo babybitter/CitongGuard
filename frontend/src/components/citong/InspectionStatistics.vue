@@ -56,22 +56,22 @@ function toggle() {
 onBeforeUnmount(() => stats.dispose())
 </script>
 <template>
-  <section class="coverage-panel" aria-label="巡检统计">
+  <section class="coverage-panel" aria-label="巡查统计">
     <button type="button" :aria-expanded="open" @click="toggle">
-      {{ open ? '关闭巡检统计' : '巡检统计' }}
+      {{ open ? '关闭巡查统计' : '巡查统计' }}
     </button>
     <template v-if="open"
-      ><h3>计划与证据覆盖</h3>
+      ><h3>计划点位的巡查进度</h3>
       <form @submit.prevent="load">
-        <label>到期起日<input type="date" v-model="start" required /></label>
+        <label>到期日期从<input type="date" v-model="start" required /></label>
         <label>结束日（不含）<input type="date" v-model="end" required /></label
-        ><button :disabled="!start || !end || start >= end || stats.state.pending">查询</button>
+        ><button :disabled="!start || !end || start >= end || stats.state.pending">查看统计</button>
       </form>
       <p v-if="stats.state.pending" role="status">正在读取统计…</p>
       <p v-if="stats.state.error" role="alert">{{ failureFeedback(stats.state.error).message }}</p>
       <template v-if="stats.state.data">
         <p>
-          上海时间 {{ time(stats.state.data.start) }} 至
+          北京时间 {{ time(stats.state.data.start) }} 至
           {{ time(stats.state.data.end) }} 前，统计截至 {{ time(stats.state.data.asOf) }}。
         </p>
         <p v-if="stats.state.data.projectExcluded">此项目已从正式统计中排除。</p>
@@ -83,16 +83,16 @@ onBeforeUnmount(() => stats.dispose())
             已提交 {{ stats.state.data.submitted }} / {{ stats.state.data.denominator }}
           </button>
           <button @click="filter = 'covered'">
-            已核实完整覆盖 {{ stats.state.data.confirmed }}
+            已确认完成巡查 {{ stats.state.data.confirmed }}
           </button>
-          <button @click="filter = 'unassessed'">待核覆盖 {{ stats.state.data.unassessed }}</button>
+          <button @click="filter = 'unassessed'">待核实巡查范围 {{ stats.state.data.unassessed }}</button>
           <button v-if="stats.state.data.reviews" @click="filter = 'overdue'">
             逾期未提交 {{ stats.state.data.rows.filter((r) => r.overdueUnsubmitted).length }} /
             {{ stats.state.data.denominator }}
           </button>
         </div>
         <p>
-          计划巡检覆盖率
+          计划点位巡查覆盖率
           {{
             stats.state.data.numerator === null
               ? '暂无可核定比例'
@@ -104,7 +104,7 @@ onBeforeUnmount(() => stats.dispose())
           v-if="stats.state.data.numerator !== null"
           :max="stats.state.data.denominator"
           :value="stats.state.data.numerator"
-          aria-label="计划巡检覆盖率"
+          aria-label="计划点位巡查覆盖率"
         />
         <ul>
           <li v-for="r in pointRows" :key="r.plan + r.planVersion + r.point">
@@ -118,15 +118,15 @@ onBeforeUnmount(() => stats.dispose())
             · {{ reasons[r.reason] || r.reason }} · 到期 {{ time(r.due) }}
           </li>
         </ul>
-        <p v-if="!stats.state.data.rows.length">本窗口没有可读取的冻结计划点位。</p>
+        <p v-if="!stats.state.data.rows.length">所选时段暂无可统计的计划点位。可调整日期再查看。</p>
         <p v-else-if="!pointRows.length">当前筛选没有点位。</p>
         <section v-if="stats.state.data.reviews">
-          <h4>窗口内巡检的复核记录</h4>
+          <h4>所选时段的巡查复核记录</h4>
           <button :aria-pressed="pendingOnly" @click="pendingOnly = true">
             待复核 {{ stats.state.data.reviews.pending }} /
             {{ stats.state.data.reviews.rows.length }}
           </button>
-          <button :aria-pressed="!pendingOnly" @click="pendingOnly = false">全部可读复核</button>
+          <button :aria-pressed="!pendingOnly" @click="pendingOnly = false">全部复核记录</button>
           <ul>
             <li
               v-for="r in stats.state.data.reviews.rows.filter((r) => !pendingOnly || r.pending)"
@@ -144,9 +144,9 @@ onBeforeUnmount(() => stats.dispose())
           </ul>
         </section>
         <details>
-          <summary>统计口径与快照</summary>
+          <summary>统计方法和数据版本</summary>
           <p>
-            按冻结计划版本及点位计数；重复提交使用最新提交项。确认覆盖需当前有效的点位覆盖意见及可用证据。
+            按计划确定时的版本和观察点计数。多次提交取最近一次。有有效的复核意见和对应证据，才计入已确认完成的点位。
           </p>
           <code>{{ stats.state.data.queryVersion }} · {{ stats.state.data.digest }}</code>
         </details>

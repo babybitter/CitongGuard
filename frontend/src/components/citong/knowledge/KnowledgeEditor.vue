@@ -21,15 +21,15 @@ const form = reactive({
   reason: '',
 })
 const spec = [
-  { key: 'code', label: '文档稳定编码' },
+  { key: 'code', label: '资料编号' },
   { key: 'title', label: '标题' },
-  { key: 'edition', label: '新版本标识' },
-  { key: 'source_reference', label: '原文来源与定位参考' },
+  { key: 'edition', label: '新版版本号' },
+  { key: 'source_reference', label: '原文出处及页码或段落' },
   { key: 'rights_reference', label: '使用授权依据' },
-  { key: 'professional_scope', label: '专业范围编码' },
+  { key: 'professional_scope', label: '专业范围代码' },
   { key: 'materials', label: '材质范围（逗号分隔）' },
   { key: 'applicability', label: '适用条件与限制' },
-  { key: 'valid_from', label: '生效起点（含时区）' },
+  { key: 'valid_from', label: '生效时间（含时区）' },
   { key: 'valid_until', label: '失效时间（可空，含时区）' },
   { key: 'reason', label: '本次编制原因' },
 ] as const
@@ -127,15 +127,15 @@ async function save() {
           :required="f.key !== 'valid_until'"
       /></label>
       <label
-        >从 UTF-8 文本载入<input type="file" accept=".txt,text/plain" @change="loadFile"
+        >选择文本文件（UTF-8）<input type="file" accept=".txt,text/plain" @change="loadFile"
       /></label>
       <label
-        >原文（换页符保留原页边界）<textarea v-model="form.original_text" rows="10" required />
+        >资料原文（保留分页符可按原页引用）<textarea v-model="form.original_text" rows="10" required />
       </label>
     </fieldset>
     <p role="status">{{ message }}</p>
     <button type="submit" :disabled="busy">
-      {{ uncertain ? '使用原请求重试' : '保存为新草稿' }}
+      {{ uncertain ? '重试保存本次草稿' : '保存为新草稿' }}
     </button>
     <button type="button" :disabled="busy" @click="emit('cancel')">取消编辑</button>
   </form>

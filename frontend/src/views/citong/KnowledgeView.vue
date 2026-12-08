@@ -56,7 +56,7 @@ const uncertain = ref<KnowledgeAction | null>(null),
   retry = createCommandRetry()
 const labels: Record<KnowledgeSummary['state'], string> = {
   draft: '草稿',
-  quarantined: '待核验（隔离）',
+  quarantined: '待核验，暂不可引用',
   in_review: '待审核',
   reviewed: '已审核待发布',
   effective: '已发布',
@@ -75,7 +75,7 @@ const guard = registerNavigationGuard(
   () =>
     !busy.value &&
     !editor.value?.busy &&
-    (!dirty.value || window.confirm('尚有未保存的知识编制内容。确定离开吗？')),
+    (!dirty.value || window.confirm('尚有未保存的资料修改。确定离开吗？')),
   () => dirty.value || busy.value || !!editor.value?.busy,
 )
 function clean() {
@@ -252,7 +252,9 @@ const date = (t: string) => new Date(t).toLocaleString('zh-CN')
 </script>
 <template>
   <section class="ct-ui knowledge">
-    <h1>知识资料</h1>
+    <h1>{{ route.meta.title }}</h1>
+    <p v-if="d">核对这版资料的原文、出处和适用范围。</p>
+    <p v-else>输入关键词查找项目已生效的资料和原文出处。有相应权限的成员可导入、审核和发布资料。</p>
     <p v-if="notice" role="alert">
       {{ notice }} <button v-if="!busy && scope" @click="load">重新读取</button>
     </p>
@@ -274,12 +276,12 @@ const date = (t: string) => new Date(t).toLocaleString('zh-CN')
       />
       <template v-else-if="!d"
         ><form @submit.prevent="search">
-          <label>检索有效知识<input v-model="query" type="search" maxlength="200" required /></label
+          <label>搜索已生效资料<input v-model="query" placeholder="例如：石墙裂缝" type="search" maxlength="200" required /></label
           ><label
             >材质范围<input v-model="material" maxlength="200" placeholder="可选，如红砖" /></label
-          ><button :disabled="busy">检索</button>
+          ><button :disabled="busy">搜索资料</button>
           <button type="button" :disabled="busy || !query.trim()" @click="assist">
-            生成复核参考
+            查找复核依据
           </button>
         </form>
         <section v-if="assistance" aria-label="复核参考">
@@ -308,10 +310,11 @@ const date = (t: string) => new Date(t).toLocaleString('zh-CN')
             <p>{{ h.fragment.text }}</p>
           </li>
         </ol>
-        <p v-else-if="searched">当前授权和材质范围内没有词法命中。</p>
+        <p v-else-if="searched">没有找到可查看的匹配资料。请换个关键词，或调整材质条件。</p>
         <section v-if="list.length || canImport">
-          <h2>知识编制与审核</h2>
-          <button v-if="canImport" @click="editing = true">导入新原文</button>
+          <h2>项目资料审核</h2>
+          <p v-if="!list.length && !busy && !notice">还没有可查看的资料，可先导入一份原文。</p>
+          <button v-if="canImport" @click="editing = true">导入资料原文</button>
           <ul>
             <li v-for="a in list" :key="a.document_id">
               <RouterLink :to="location(a.document_id, a.version)"
@@ -320,13 +323,13 @@ const date = (t: string) => new Date(t).toLocaleString('zh-CN')
               · {{ labels[a.state] }}
             </li>
           </ul>
-          <button v-if="cursor" :disabled="busy" @click="load">继续载入文档</button>
+          <button v-if="cursor" :disabled="busy" @click="load">加载更多资料</button>
         </section>
       </template>
       <article v-else-if="citation">
         <h2>{{ citation.document.title }} · {{ citation.document.edition }}</h2>
         <p>
-          该精确版本当前状态：{{ labels[citation.document.state] }}。来源
+          此版本的状态：{{ labels[citation.document.state] }}。来源
           {{ citation.document.source_reference }}。
         </p>
         <p>
@@ -342,7 +345,7 @@ const date = (t: string) => new Date(t).toLocaleString('zh-CN')
         <dl>
           <dt>来源</dt>
           <dd>{{ doc.source_reference }}</dd>
-          <dt>用途依据</dt>
+          <dt>使用授权依据</dt>
           <dd>{{ doc.rights_reference }}</dd>
           <dt>材质与适用范围</dt>
           <dd>{{ doc.materials.join('、') }} · {{ doc.applicability }}</dd>
@@ -351,11 +354,11 @@ const date = (t: string) => new Date(t).toLocaleString('zh-CN')
             {{ date(doc.valid_from) }} 至
             {{ doc.valid_until ? date(doc.valid_until) : '未指定结束时间' }}
           </dd>
-          <dt>本次依据</dt>
+          <dt>本版编制依据</dt>
           <dd>{{ doc.basis }}</dd>
         </dl>
         <details>
-          <summary>原文与定位</summary>
+          <summary>原文及页码、段落</summary>
           <pre>{{ doc.original_text }}</pre>
           <ol>
             <li v-for="f in doc.fragments" :key="f.ordinal">
@@ -390,7 +393,7 @@ const date = (t: string) => new Date(t).toLocaleString('zh-CN')
           </div></template
         >
         <button v-if="doc.allowed_actions.includes('revise')" @click="editing = true">
-          编制新版本
+          编写新版本
         </button>
         <template v-if="doc.allowed_actions.some((a) => a !== 'revise')"
           ><label

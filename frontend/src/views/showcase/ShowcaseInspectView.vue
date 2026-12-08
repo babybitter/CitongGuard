@@ -7,14 +7,13 @@
           <span
             class="inline-block rounded-full bg-theme/10 px-2.5 py-0.5 text-xs font-medium text-theme"
           >
-            4-Agent 多模态协同工作流 · Multimodal AI Heritage Inspector
+            公开演示
           </span>
           <h1 class="mt-2 text-2xl font-semibold text-g-900">
-            AI 多模态病害研判与科普巡检工作台
+            AI 辅助巡查
           </h1>
           <p class="mt-1 text-sm text-g-600">
-            端侧 Canvas 像素级特征提取（HSV 盐析/地衣 + Sobel 边缘梯度）× 50 条非遗国标 RAG × Agent
-            4 禁用红线审校。支持上传本地实拍图实时测算，也可切换云端 OpenAI 兼容模型接口。
+            选择示例点位或自己的照片，查看疑似病害、参考条目和巡查建议。演示结果供现场核查时参考。
           </p>
         </div>
 
@@ -22,17 +21,17 @@
           <ElTag :type="isOnlineReady ? 'success' : 'info'" size="large" effect="light">
             {{
               isOnlineReady
-                ? `云端 API 已接入 (${apiConfig.model})`
-                : '离线演示引擎（零延迟本地测算）'
+                ? `已选择在线模型（${apiConfig.model}）`
+                : '本地演示'
             }}
           </ElTag>
           <ElButton @click="apiModalVisible = true">
             <ArtSvgIcon icon="ri:settings-4-line" class="mr-1.5" />
-            云端 VLM 配置
+            设置分析模式
           </ElButton>
           <ElButton type="primary" plain @click="go('/showcase/rag-kb')">
             <ArtSvgIcon icon="ri:book-open-line" class="mr-1.5" />
-            50 条知识库
+            保护知识查询
           </ElButton>
         </div>
       </div>
@@ -49,8 +48,8 @@
           </div>
 
           <div class="flex items-center gap-4">
-            <ElSwitch v-model="showMask" active-text="AI 分割框" />
-            <ElSwitch v-model="showHeatmap" active-text="盐析热力图" />
+            <ElSwitch v-model="showMask" active-text="标出疑似区域" />
+            <ElSwitch v-model="showHeatmap" active-text="显示疑似盐析分布" />
           </div>
         </div>
 
@@ -76,8 +75,7 @@
               {{ uploadFileLabel }}
             </p>
             <p class="mt-0.5">
-              上传任意本地砖石古建实拍图，浏览器实时计算 HSV 泛霜占比、苔藓地衣色相占比与 Sobel
-              裂隙边缘密度（仅本地计算，不上传服务器）。
+              选择一张砖石表面的照片。浏览器会按颜色估算疑似泛霜和地衣区域的占比，并计算边缘密度。照片在本机分析。
             </p>
           </div>
           <div class="flex items-center gap-2">
@@ -90,17 +88,17 @@
             />
             <ElButton type="primary" plain size="small" @click="triggerFilePicker">
               <ArtSvgIcon icon="ri:upload-cloud-2-line" class="mr-1" />
-              上传实拍图测算
+              选择照片并分析
             </ElButton>
             <ElButton v-if="customAnalysis" size="small" @click="clearCustomPhoto">
-              恢复预设点位
+              返回示例点位
             </ElButton>
           </div>
         </div>
 
         <!-- 泉州四大典型遗存点位预设切换 -->
         <div>
-          <div class="mb-2 text-xs font-medium text-g-600">泉州世遗与闽南古建典型预设点位</div>
+          <div class="mb-2 text-xs font-medium text-g-600">选择示例点位</div>
           <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <button
               v-for="site in HERITAGE_SITES"
@@ -126,8 +124,8 @@
         <div class="space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 class="text-base font-semibold text-g-900">多 Agent 协同研判控制台</h2>
-              <p class="text-xs text-g-500">当前推理底座：{{ apiConfig.model }}</p>
+              <h2 class="text-base font-semibold text-g-900">分析进度</h2>
+              <p class="text-xs text-g-500">{{ isOnlineReady ? '在线模型：' + apiConfig.model : '当前使用本地演示' }}</p>
             </div>
             <ElTag size="small" type="info" effect="plain">
               {{ ragBadgeText }}
@@ -167,7 +165,7 @@
                         ? '运行中…'
                         : node.state === 'done'
                           ? '已完成'
-                          : '待命'
+                          : '未开始'
                     }}
                   </span>
                 </div>
@@ -179,26 +177,26 @@
           <!-- 量化输出指标网格 -->
           <div class="grid grid-cols-2 gap-2.5">
             <div class="rounded-lg border border-g-300 bg-g-100 p-2.5">
-              <div class="text-xs text-g-500">病害区域特征占比</div>
+              <div class="text-xs text-g-500">疑似病害区域占比</div>
               <div class="mt-1 text-base font-semibold text-g-900">{{ metrics.area }}</div>
             </div>
             <div class="rounded-lg border border-g-300 bg-g-100 p-2.5">
-              <div class="text-xs text-g-500">微裂隙 / 边缘密度</div>
+              <div class="text-xs text-g-500">损伤特征或边缘密度</div>
               <div class="mt-1 text-base font-semibold text-g-900">{{ metrics.crack }}</div>
             </div>
             <div class="rounded-lg border border-g-300 bg-g-100 p-2.5">
-              <div class="text-xs text-g-500">综合风险初筛定级</div>
+              <div class="text-xs text-g-500">初步风险等级</div>
               <div class="mt-1 text-base font-semibold text-theme">{{ metrics.level }}</div>
             </div>
             <div class="rounded-lg border border-g-300 bg-g-100 p-2.5">
-              <div class="text-xs text-g-500">红线与标准审校</div>
+              <div class="text-xs text-g-500">保护要求核对</div>
               <div class="mt-1 text-base font-semibold text-emerald-600">{{ metrics.ragScore }}</div>
             </div>
           </div>
 
           <!-- 推理日志流 -->
           <div>
-            <div class="mb-1.5 text-xs font-medium text-g-600">协同推理溯源日志</div>
+            <div class="mb-1.5 text-xs font-medium text-g-600">分析过程与依据</div>
             <div
               ref="logScrollRef"
               class="h-44 overflow-y-auto whitespace-pre-wrap rounded-lg border border-g-300 bg-slate-950 p-3 font-mono text-xs leading-relaxed text-slate-100"
@@ -217,32 +215,33 @@
             @click="runMultiAgentPipeline"
           >
             <ArtSvgIcon icon="ri:play-circle-line" class="mr-1.5" />
-            {{ isRunning ? '正在执行 4-Agent 研判…' : '启动多模态 AI 巡检诊断' }}
+            {{ isRunning ? '正在分析…' : '开始分析' }}
           </ElButton>
           <ElButton :disabled="!reportReady" @click="openReportModal">
             <ArtSvgIcon icon="ri:printer-line" class="mr-1.5" />
-            导出 A4 建议单
+            预览巡查建议单
           </ElButton>
         </div>
       </div>
     </div>
 
     <!-- 云端 OpenAI 兼容 VLM 配置弹窗 -->
-    <ElDialog v-model="apiModalVisible" title="配置在线 VLM / 大模型接口" width="460px">
+    <ElDialog v-model="apiModalVisible" title="设置分析模式" width="460px">
       <ElForm label-position="top">
-        <ElFormItem label="运行模式">
+        <ElFormItem label="分析模式">
           <ElSelect v-model="apiForm.mode" class="w-full">
-            <ElOption label="离线零延迟路演模式（推荐评审默认）" value="offline" />
-            <ElOption label="接入云端 OpenAI 兼容接口（实测连线）" value="online" />
+            <ElOption label="本地演示（无需密钥）" value="offline" />
+            <ElOption label="在线模型（兼容 OpenAI 接口）" value="online" />
           </ElSelect>
         </ElFormItem>
-        <ElFormItem label="API Base URL">
+        <p v-if="apiForm.mode === 'online'" class="mb-3 text-sm text-g-600">在线分析会将点位名称或照片文件名发送到所填服务地址，照片本身在本机分析。</p>
+        <ElFormItem label="模型服务地址">
           <ElInput v-model.trim="apiForm.baseUrl" placeholder="https://api.deepseek.com/v1" />
         </ElFormItem>
-        <ElFormItem label="模型名称（Model）">
+        <ElFormItem label="模型名称">
           <ElInput v-model.trim="apiForm.model" placeholder="deepseek-chat / qwen-vl-max" />
         </ElFormItem>
-        <ElFormItem label="API Key（仅当前浏览器标签页内存保留，不落盘）">
+        <ElFormItem label="访问密钥（仅在本标签页临时保存）">
           <ElInput
             v-model.trim="apiForm.key"
             type="password"
@@ -254,34 +253,34 @@
       </ElForm>
       <template #footer>
         <ElButton @click="apiModalVisible = false">取消</ElButton>
-        <ElButton type="primary" @click="saveApiConfig">保存配置</ElButton>
+        <ElButton type="primary" @click="saveApiConfig">保存设置</ElButton>
       </template>
     </ElDialog>
 
     <!-- 可打印 A4 辅助建议单弹窗 -->
     <ElDialog
       v-model="reportModalVisible"
-      title="《刺桐智护》泉州世遗古建病害 AI 勘察与修缮建议单"
+      title="AI 辅助巡查建议单"
       width="740px"
     >
       <div class="space-y-4 text-sm text-g-800">
         <div class="flex flex-wrap justify-between text-xs text-g-500">
           <span>生成时间：{{ reportTimestamp }}</span>
-          <span>研发支持：刺桐智护 · 泉州砖石古建预防性保护底座</span>
+          <span>刺桐智护 · 巡查演示</span>
         </div>
 
         <ElDescriptions :column="1" border size="small">
-          <ElDescriptionsItem label="勘察点位名称">{{ activeTitle }}</ElDescriptionsItem>
+          <ElDescriptionsItem label="观察对象">{{ activeTitle }}</ElDescriptionsItem>
           <ElDescriptionsItem label="位置与材质概况">{{ activeSubtitle }}</ElDescriptionsItem>
-          <ElDescriptionsItem label="量化特征指标">
-            病害占比：{{ metrics.area }} ｜ 特征尺度/密度：{{ metrics.crack }} ｜ 风险定级：{{
+          <ElDescriptionsItem label="照片分析结果">
+            疑似区域占比：{{ metrics.area }} ｜ 特征尺度/密度：{{ metrics.crack }} ｜ 风险定级：{{
               metrics.level
             }}
           </ElDescriptionsItem>
-          <ElDescriptionsItem label="权威依据条文">
+          <ElDescriptionsItem label="参考条目">
             {{ ragBadgeText }}（{{ metrics.ragScore }}）
           </ElDescriptionsItem>
-          <ElDescriptionsItem label="多 Agent 协同诊断建议">
+          <ElDescriptionsItem label="观察结果与建议">
             <div class="whitespace-pre-wrap leading-relaxed">{{ streamOutput }}</div>
           </ElDescriptionsItem>
         </ElDescriptions>
@@ -290,7 +289,7 @@
           type="warning"
           :closable="false"
           show-icon
-          title="规范红线声明（RD-10）：本建议单由多模态与 50 条国标/非遗 RAG 系统辅助生成，仅供前期巡检筛查参考；正式动工修缮前须经具备文物保护工程勘察设计或施工资质的专业人员现场复核（WW/T 0063-2015）。"
+          title="本建议单仅供巡查初筛参考。修缮前须由具备文物保护工程勘察设计或施工资质的专业人员到场复核（RD-10、WW/T 0063-2015）。"
         />
       </div>
       <template #footer>
@@ -354,7 +353,7 @@
         area: '18.4%',
         crack: '0.42 mm',
         level: 'II级 · 中度',
-        ragScore: 'Agent 4 审校通过'
+        ragScore: '演示核对完成'
       },
       ragRef: 'ST-06 纸浆脱盐 / ST-09 NHL2 微注浆',
       detections: [
@@ -363,10 +362,10 @@
         { x: 225, y: 210, w: 165, h: 185, label: '结构微裂隙(0.42mm) [WW/T 0063]', color: '#d97706' }
       ],
       agentLogs: [
-        '【Agent 1 · 视觉勘察完成】在花岗岩浮雕表面检出 3 处病害候选区：盐析白华覆盖占比约 18.4%，左下存在斜向微裂隙（估测缝宽 0.42mm），阴湿面见绿褐地衣群落。',
-        '【Agent 2 · VLM 机理归因】依据《WW/T 0002-2007》火成岩病害分类与泉州近海高湿盐雾特征，判定为可溶盐随毛细水重结晶胀裂叠加生物有机酸腐蚀。风险定级：II级（建议纳入预防性定期监测）。',
-        '【Agent 3 · 权威 RAG 检索命中】检索《WW/T 0007-2007》及《中国文物古迹保护准则》：命中 ST-06（桑皮纸浆去离子水脱盐）、ST-08（温和抑苔）及 RD-02/RD-03 红线（严禁强酸清洗与高压水枪冲刷）。',
-        '【Agent 4 · 红线审校与建议工单】未检出禁用工艺冲突。建议：① 去离子水桑皮纸浆贴敷脱盐 3 周期（监测电导率下降）；② 低浓度中性抑苔剂灭活后软毛棕刷轻扫；③ NHL2 水硬性石灰掺白花岗岩微粉微压注浆。'
+        '【示例观察】在花岗岩浮雕表面检出 3 处病害候选区：盐析白华覆盖占比约 18.4%，左下存在斜向微裂隙（估测缝宽 0.42mm），阴湿面见绿褐地衣群落。',
+        '【可能成因】依据《WW/T 0002-2007》火成岩病害分类与泉州近海高湿盐雾特征，判定为可溶盐随毛细水重结晶胀裂叠加生物有机酸腐蚀。风险定级：II级（建议纳入预防性定期监测）。',
+        '【参考条目】检索《WW/T 0007-2007》及《中国文物古迹保护准则》：命中 ST-06（桑皮纸浆去离子水脱盐）、ST-08（温和抑苔）及 RD-02/RD-03 红线（严禁强酸清洗与高压水枪冲刷）。',
+        '【示例建议】未检出禁用工艺冲突。建议：① 去离子水桑皮纸浆贴敷脱盐 3 周期（监测电导率下降）；② 低浓度中性抑苔剂灭活后软毛棕刷轻扫；③ NHL2 水硬性石灰掺白花岗岩微粉微压注浆。'
       ]
     },
     {
@@ -378,7 +377,7 @@
         area: '24.7%',
         crack: '脱落 1.8m',
         level: 'II级 · 偏重',
-        ragScore: 'Agent 4 审校通过'
+        ragScore: '演示核对完成'
       },
       ragRef: 'MN-02 出砖入石 / MN-03 糖水灰配比',
       detections: [
@@ -387,10 +386,10 @@
         { x: 520, y: 295, w: 165, h: 110, label: '墙面泛霜白华 [MN-13]', color: '#0284c7' }
       ],
       agentLogs: [
-        '【Agent 1 · 视觉勘察完成】分割模块识别出山墙勒脚处存在“出砖入石”嵌缝脱落（累计长度 1.8m）及胭脂红砖表层泛霜粉化（特征区占比 24.7%）。',
-        '【Agent 2 · VLM 机理归因】由于地面散水潮气携可溶盐沿毛细通道上升，致使低烧结度烟炙砖酥碱剥落与传统三合土灰缝老化。',
-        '【Agent 3 · 权威 RAG 检索命中】命中国家级非遗《闽南传统民居营造技艺（Ⅷ-179）》MN-02/MN-03 及红线 RD-01：严禁使用普通硅酸盐水泥勾缝封堵透气毛孔！',
-        '【Agent 4 · 红线审校与建议工单】已拦截现代水泥隐患。建议：① 温和剔除酥松旧灰至坚硬基面 20–25mm 深；② 按传统工艺配制糖水灰（熟蚵壳灰+红砖细粉+细河砂掺熬制红糖水与麻绒醒灰）；③ 深度粉化砖局部抽换同尺寸仿古烟炙砖。'
+        '【示例观察】分割模块识别出山墙勒脚处存在“出砖入石”嵌缝脱落（累计长度 1.8m）及胭脂红砖表层泛霜粉化（特征区占比 24.7%）。',
+        '【可能成因】由于地面散水潮气携可溶盐沿毛细通道上升，致使低烧结度烟炙砖酥碱剥落与传统三合土灰缝老化。',
+        '【参考条目】国家级非遗《闽南传统民居营造技艺（Ⅷ-179）》MN-02/MN-03 及红线 RD-01：严禁使用普通硅酸盐水泥勾缝封堵透气毛孔！',
+        '【示例建议】已拦截现代水泥隐患。建议：① 温和剔除酥松旧灰至坚硬基面 20–25mm 深；② 按传统工艺配制糖水灰（熟蚵壳灰+红砖细粉+细河砂掺熬制红糖水与麻绒醒灰）；③ 深度粉化砖局部抽换同尺寸仿古烟炙砖。'
       ]
     },
     {
@@ -402,7 +401,7 @@
         area: '14.2%',
         crack: '蚀深 6.5mm',
         level: 'II级 · 监测',
-        ragScore: 'Agent 4 审校通过'
+        ragScore: '演示核对完成'
       },
       ragRef: 'HS-01 种蛎固基 / HS-03 耐海水灰浆',
       detections: [
@@ -410,10 +409,10 @@
         { x: 420, y: 235, w: 245, h: 145, label: '固基牡蛎局部空缺 [HS-01]', color: '#16a34a' }
       ],
       agentLogs: [
-        '【Agent 1 · 视觉勘察完成】检出涨落潮水位线附近石构海蚀蜂窝区（占比 14.2%，典型蚀深 6.5mm）及迎水侧牡蛎附着空缺带。',
-        '【Agent 2 · VLM 机理归因】洛阳江入海口每日两次咸淡水强冲刷与干湿交替加剧了船型墩尖部盐蚀。',
-        '【Agent 3 · 权威 RAG 检索命中】命中 HS-01（洛阳桥“种蛎固基”活态工程保护）及红线 RD-05：严禁将健康固基牡蛎当作污损生物全部铲除！',
-        '【Agent 4 · 红线审校与建议工单】已通过审校。建议：① 低潮窗口期仅清理松动死壳，保留健康固基蛎群；② 选用耐海水水硬性天然灰浆掺熟蛎壳灰修补迎水条石缝隙；③ 协同海洋部门开展生态蛎苗补殖监测。'
+        '【示例观察】检出涨落潮水位线附近石构海蚀蜂窝区（占比 14.2%，典型蚀深 6.5mm）及迎水侧牡蛎附着空缺带。',
+        '【可能成因】洛阳江入海口每日两次咸淡水强冲刷与干湿交替加剧了船型墩尖部盐蚀。',
+        '【参考条目】 HS-01（洛阳桥“种蛎固基”活态工程保护）及红线 RD-05：严禁将健康固基牡蛎当作污损生物全部铲除！',
+        '【示例建议】已通过审校。建议：① 低潮窗口期仅清理松动死壳，保留健康固基蛎群；② 选用耐海水水硬性天然灰浆掺熟蛎壳灰修补迎水条石缝隙；③ 协同海洋部门开展生态蛎苗补殖监测。'
       ]
     },
     {
@@ -425,7 +424,7 @@
         area: '16.9%',
         crack: '缺损 19片',
         level: 'I级 · 轻中度',
-        ragScore: 'Agent 4 审校通过'
+        ragScore: '演示核对完成'
       },
       ragRef: 'HS-04 45°鳞片叠砌 / HS-05 淡水去盐',
       detections: [
@@ -433,10 +432,10 @@
         { x: 430, y: 150, w: 210, h: 185, label: '三合土接缝老化 [HS-06]', color: '#dc2626' }
       ],
       agentLogs: [
-        '【Agent 1 · 视觉勘察完成】检出外墙中部海蛎壳局部缺损 19 片，伴随粘结灰浆老化区域占比约 16.9%。',
-        '【Agent 2 · VLM 机理归因】台风斜雨冲击导致旧灰浆粘结力衰减，造成局部大蛎壳松动。',
-        '【Agent 3 · 权威 RAG 检索命中】命中 HS-04（凸面朝外下倾 45° 错缝叠砌）、HS-05（补配大蛎壳提前淡水浸泡去盐）与 HS-06（蚵壳灰+海砂+熟桐油三合土）。',
-        '【Agent 4 · 红线审校与建议工单】未检出禁用材料。建议：① 补配东海大蛎壳充分淡水浸泡脱盐晒干；② 采用熟蚵壳灰拌海砂与熟桐油锤打至拉丝不断；③ 严格保持下倾 45° 导流角度嵌补。'
+        '【示例观察】检出外墙中部海蛎壳局部缺损 19 片，伴随粘结灰浆老化区域占比约 16.9%。',
+        '【可能成因】台风斜雨冲击导致旧灰浆粘结力衰减，造成局部大蛎壳松动。',
+        '【参考条目】 HS-04（凸面朝外下倾 45° 错缝叠砌）、HS-05（补配大蛎壳提前淡水浸泡去盐）与 HS-06（蚵壳灰+海砂+熟桐油三合土）。',
+        '【示例建议】未检出禁用材料。建议：① 补配东海大蛎壳充分淡水浸泡脱盐晒干；② 采用熟蚵壳灰拌海砂与熟桐油锤打至拉丝不断；③ 严格保持下倾 45° 导流角度嵌补。'
       ]
     }
   ]
@@ -466,17 +465,17 @@
   const apiForm = reactive({ ...apiConfig })
 
   const defaultStatuses = [
-    '等待启动边缘图像像素特征提取…',
-    '等待多模态病理归因与定级…',
-    '等待检索 50 条国标与非遗营造工艺…',
-    '等待 10 条禁用红线校验与建议单输出…'
+    '等待读取照片特征',
+    '等待分析可能的成因',
+    '等待列出参考资料',
+    '等待核对禁用做法'
   ]
 
   const agentNodes = reactive([
-    { title: 'Agent 1 · 视觉感知', state: 'idle' as 'idle' | 'running' | 'done', statusText: defaultStatuses[0] },
-    { title: 'Agent 2 · VLM 归因', state: 'idle' as 'idle' | 'running' | 'done', statusText: defaultStatuses[1] },
-    { title: 'Agent 3 · RAG 检索', state: 'idle' as 'idle' | 'running' | 'done', statusText: defaultStatuses[2] },
-    { title: 'Agent 4 · 红线审校', state: 'idle' as 'idle' | 'running' | 'done', statusText: defaultStatuses[3] }
+    { title: '查看照片特征', state: 'idle' as 'idle' | 'running' | 'done', statusText: defaultStatuses[0] },
+    { title: '分析可能成因', state: 'idle' as 'idle' | 'running' | 'done', statusText: defaultStatuses[1] },
+    { title: '查阅保护资料', state: 'idle' as 'idle' | 'running' | 'done', statusText: defaultStatuses[2] },
+    { title: '核对禁用做法', state: 'idle' as 'idle' | 'running' | 'done', statusText: defaultStatuses[3] }
   ])
 
   const metrics = reactive({
@@ -486,9 +485,9 @@
     ragScore: '--'
   })
 
-  const ragBadgeText = ref('命中规范：待检索')
+  const ragBadgeText = ref('尚无参考条目')
   const streamOutput = ref(
-    '点击「启动多模态 AI 巡检诊断」，系统将按“视觉感知 → 多模态归因 → 50 条非遗国标 RAG 检索 → Agent 4 红线审校”四步完成研判。'
+    '选好示例或照片后，点击“开始分析”查看观察结果和参考依据。'
   )
 
   const isOnlineReady = computed(
@@ -501,13 +500,13 @@
 
   const activeSubtitle = computed(() =>
     customAnalysis.value
-      ? `像素级特征扫描：盐析特征 ${customAnalysis.value.saltPct} · 地衣特征 ${customAnalysis.value.lichenPct} · Sobel 边缘密度 ${customAnalysis.value.edgePct}`
+      ? `照片特征：盐析特征 ${customAnalysis.value.saltPct} · 地衣特征 ${customAnalysis.value.lichenPct} · 边缘密度 ${customAnalysis.value.edgePct}`
       : currentSite.value.location
   )
 
   const uploadFileLabel = computed(() =>
     customAnalysis.value
-      ? `已加载实拍图：${customAnalysis.value.fileName}（已完成本地像素级特征计算）`
+      ? `已选择照片：${customAnalysis.value.fileName}（已在本机分析）`
       : '尚未加载本地实拍图片'
   )
 
@@ -723,7 +722,7 @@
           y: gy * (H / 4) + 12,
           w: W / 4 - 24,
           h: H / 4 - 24,
-          label: idx === 0 ? `高亮泛霜/盐析密集区 (${saltPct}%)` : '次高特征候选区',
+          label: idx === 0 ? `疑似泛霜或盐析的亮色区域 (${saltPct}%)` : '其他疑似区域',
           color: idx === 0 ? '#dc2626' : '#d97706'
         })
       }
@@ -734,7 +733,7 @@
         y: H * 0.25,
         w: W * 0.5,
         h: H * 0.5,
-        label: `边缘纹理活跃区 (Sobel=${edgePct}%)`,
+        label: `边缘密集区域（占比 ${edgePct}%）`,
         color: '#0284c7'
       })
     }
@@ -762,9 +761,9 @@
     metrics.crack = '--'
     metrics.level = '--'
     metrics.ragScore = '--'
-    ragBadgeText.value = '命中规范：待检索'
+    ragBadgeText.value = '尚无参考条目'
     streamOutput.value =
-      '点击「启动多模态 AI 巡检诊断」，系统将按“视觉感知 → 多模态归因 → 50 条非遗国标 RAG 检索 → Agent 4 红线审校”四步完成研判。'
+      '选好示例或照片后，点击“开始分析”查看观察结果和参考依据。'
   }
 
   function selectPreset(site: HeritageSite) {
@@ -823,7 +822,7 @@
     })
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`)
     const data = await resp.json()
-    return `【云端 VLM 实时推理结果】\n${data.choices?.[0]?.message?.content || '接口返回为空'}`
+    return `【在线模型建议】\n${data.choices?.[0]?.message?.content || '在线模型没有返回建议'}`
   }
 
   function sleep(ms: number) {
@@ -845,18 +844,18 @@
     streamOutput.value = ''
 
     const runningTexts = [
-      '正在运行端侧像素特征与边缘梯度扫描…',
-      '正在结合泉州气候与病害机理进行多模态归因…',
-      '正在混合检索 50 条国标（WW/T）与非遗（Ⅷ-179）知识库…',
-      '正在执行 Agent 4 禁用红线校验并生成修缮建议单…'
+      '正在查看照片颜色和边缘…',
+      '正在分析可能的成因和风险等级…',
+      '正在整理相关保护规范与传统工艺…',
+      '正在核对禁用做法，整理巡查建议…'
     ]
 
     const logs = customAnalysis.value
       ? [
-          `【Agent 1 · 实拍图像像素级特征分析完成】全图像素实测：低饱和高亮泛霜/盐析特征区占比 ${customAnalysis.value.saltPct}，绿褐色相（疑似苔藓地衣）占比 ${customAnalysis.value.lichenPct}，Sobel 高响应边缘密度 ${customAnalysis.value.edgePct}。`,
-          `【Agent 2 · 机理初筛定级】综合像素指标，当前表面特征风险评估为：${customAnalysis.value.riskLevel}。注：未贴附物理标尺的普通照片仅输出像素占比与边缘密度，接入参照标尺可换算真实毫米宽度。`,
-          '【Agent 3 · 权威 RAG 检索命中】已从 50 条知识库中匹配 ST-06（纸浆脱盐）、MN-03（闽南糖水灰）与 RD-01/RD-02（严禁普通水泥与强酸清洗）。',
-          '【Agent 4 · 红线审校与建议】建议先开展专业现场近景标尺复测（WW/T 0063-2015）；若属花岗岩泛盐请用去离子水纸浆脱盐，若属红砖灰缝请按传统糖水灰修补，严禁水泥抹面。'
+          `【照片特征】疑似泛霜或盐析的亮色区域占 ${customAnalysis.value.saltPct}，疑似苔藓地衣的绿褐色区域占 ${customAnalysis.value.lichenPct}，算法检测到的边缘密度为 ${customAnalysis.value.edgePct}。`,
+          `【初步判断】综合像素指标，当前表面特征风险评估为：${customAnalysis.value.riskLevel}。这里显示照片中的比例和边缘密度。要确认裂缝实际宽度，需在现场使用标尺复测。`,
+          '【参考条目】本演示列出以下参考条目： ST-06（纸浆脱盐）、MN-03（闽南糖水灰）与 RD-01/RD-02（严禁普通水泥与强酸清洗）。',
+          '【巡查建议】建议先开展专业现场近景标尺复测（WW/T 0063-2015）；若属花岗岩泛盐请用去离子水纸浆脱盐，若属红砖灰缝请按传统糖水灰修补，严禁水泥抹面。'
         ]
       : currentSite.value.agentLogs
 
@@ -869,7 +868,7 @@
           onlineAnswer = await callOnlineVLM()
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err)
-          onlineAnswer = `【在线 API 回退提示】调用失败（${msg}），已切回本地推理完成分析。`
+          onlineAnswer = `【在线模型暂不可用】连接失败（${msg}）。本次显示本地演示结果。`
         }
       }
       await sleep(500)
@@ -887,9 +886,9 @@
           : currentSite.value.metrics.level
       } else if (i === 2) {
         ragBadgeText.value = customAnalysis.value
-          ? '命中：ST-06 / MN-03 / RD-01'
-          : `命中：${currentSite.value.ragRef}`
-        metrics.ragScore = 'Agent 4 审校通过'
+          ? '参考条目：ST-06 / MN-03 / RD-01'
+          : `参考条目：${currentSite.value.ragRef}`
+        metrics.ragScore = '演示核对完成'
       }
 
       if (i === 3 && onlineAnswer) {

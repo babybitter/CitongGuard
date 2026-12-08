@@ -81,7 +81,7 @@ export async function runUpload(
       )
       current()
       if (initialized.pending) {
-        wait('初始化仍在处理，请稍后用原请求核对并重试。')
+        wait('正在准备上传。请稍后在这张照片旁核对进度。')
         return
       }
       attempt.uploadId = initialized.result.upload_id
@@ -96,7 +96,7 @@ export async function runUpload(
         current()
       }
       if (status.state === 'receiving') {
-        wait('服务端仍在接收，请稍后核对；不会并发重复传输。')
+        wait('照片仍在上传，请稍后核对进度。')
         return
       }
       if (status.state !== 'staged') {
@@ -122,12 +122,12 @@ export async function runUpload(
     )
     current()
     if (confirmed.pending) {
-      wait('确认仍在处理，请稍后用原请求核对并重试。')
+      wait('正在确认上传结果。请稍后在这张照片旁核对。')
       return
     }
     attempt.result = confirmed.result
     attempt.phase = 'received'
-    attempt.message = '服务端已确认接收图片。可在人工巡检工作台核对证据关联和提交状态。'
+    attempt.message = '照片已上传。请在现场观察记录中确认照片用途和提交状态。'
   } catch (error) {
     attempt.phase = 'failed'
     attempt.error = error

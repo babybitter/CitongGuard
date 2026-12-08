@@ -15,7 +15,7 @@ const error = ref(''),
   busy = ref(false),
   question = ref('石砌体表面裂纹应补充哪些检查依据？'),
   material = ref('石材')
-const bandLabels = { candidate: '待复核候选', recheck: '灰区待复测', not_detected: '本模型未检出' }
+const bandLabels = { candidate: '发现疑点，待复核', recheck: '结果不确定，待复测', not_detected: '本模型未检出' }
 const states = {
   queued: '已排队',
   running: '正在执行',
@@ -108,13 +108,13 @@ function adopt(item: VisualCandidate) {
 }
 </script>
 <template>
-  <section aria-label="视觉复核参考">
-    <h4>视觉复核参考</h4>
-    <button type="button" :disabled="busy" @click="refresh()">读取候选及任务进度</button>
+  <section aria-label="AI 图片分析">
+    <h4>AI 图片分析</h4>
+    <button type="button" :disabled="busy" @click="refresh()">查看分析结果和进度</button>
     <span v-if="busy" role="status">读取中…</span>
     <p v-if="error" role="alert">{{ error }} 可继续填写人工复核意见。</p>
     <template v-if="page">
-      <p v-if="!page.items.length && !page.runs.length">这张原图还没有可读的视觉结果。</p>
+      <p v-if="!page.items.length && !page.runs.length">这张照片暂无可查看的分析结果。</p>
       <p v-for="r in page.runs" :key="r.id">
         {{ states[r.status] }} · {{ r.id }}
         <span v-if="r.error">{{ r.error }}</span>
@@ -130,12 +130,12 @@ function adopt(item: VisualCandidate) {
       <article v-for="i in page.items" :key="i.job_id">
         <strong>{{ bandLabels[i.result.band] }}</strong>
         <p>
-          整幅影像 · 原始分数 {{ i.result.score.toFixed(3) }} · {{ i.result.model }} ·
+          整张照片的模型得分 {{ i.result.score.toFixed(3) }} · {{ i.result.model }} ·
           {{ i.result.threshold }}
         </p>
         <ul v-if="i.stages">
           <li v-for="s in i.stages" :key="s.name">
-            {{ s.name === 'visual_inference' ? '影像推理' : '知识与规则' }} ·
+            {{ s.name === 'visual_inference' ? '识别照片特征' : '知识与规则' }} ·
             {{ outcomes[s.outcome] || s.outcome }} · {{ s.elapsed_ms }} ms
           </li>
         </ul>
@@ -158,13 +158,13 @@ function adopt(item: VisualCandidate) {
           >
         </template>
         <button v-if="writable" type="button" :disabled="busy" @click="adopt(i)">
-          带入可编辑的复核意见
+          填入复核意见草稿
         </button>
       </article>
       <form v-if="writable" @submit.prevent="refresh('start')">
-        <label>检索问题<input v-model.trim="question" required maxlength="200" /></label>
-        <label>资料材质<input v-model.trim="material" required maxlength="200" /></label>
-        <button :disabled="busy || !question || !material">提交受限影像分析</button>
+        <label>想查找的问题<input v-model.trim="question" required maxlength="200" /></label>
+        <label>建筑材质<input v-model.trim="material" required maxlength="200" /></label>
+        <button :disabled="busy || !question || !material">开始图片分析</button>
       </form>
     </template>
   </section>

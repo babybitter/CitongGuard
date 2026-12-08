@@ -7,7 +7,7 @@ export type EvidenceItem = components['schemas']['EvidenceItem']
 export type EvidenceRole = EvidenceItem['role']
 export const roleNames: Record<EvidenceRole, string> = {
   overall: '全景',
-  context: '环境与邻接',
+  context: '周边环境',
   detail: '细部',
 }
 
@@ -72,7 +72,7 @@ export function createCommandRetry(newKey: () => string = () => crypto.randomUUI
     key(action: string, target: string, body: unknown) {
       const content = JSON.stringify([action, target, body])
       if (prior && prior.content !== content)
-        throw new Error('上次操作结果尚未确认，请使用原内容重试或重新读取服务端记录。')
+        throw new Error('上次操作的结果还未确认。请用原内容重试，或刷新已保存的记录。')
       prior ??= { content, key: newKey() }
       return prior.key
     },

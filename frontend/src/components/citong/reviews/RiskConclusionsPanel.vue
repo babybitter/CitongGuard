@@ -60,8 +60,8 @@ watch(
 onBeforeUnmount(() => request?.abort())
 </script>
 <template>
-  <section aria-label="人工风险与模型结果">
-    <h4>人工风险与模型结果</h4>
+  <section aria-label="专家风险意见与模型结果">
+    <h4>专家风险意见与模型结果</h4>
     <p v-if="error" role="alert">
       {{ failureFeedback(error).message }} <button type="button" @click="read()">重新读取</button>
     </p>
@@ -83,7 +83,7 @@ onBeforeUnmount(() => request?.abort())
           }}
           ·
           {{
-            { unknown: '质量尚未核实', usable: '输入可用', insufficient: '输入质量不足' }[
+            { unknown: '质量尚未核实', usable: '照片质量可用', insufficient: '照片质量不足' }[
               run.input_quality
             ]
           }}
@@ -97,7 +97,7 @@ onBeforeUnmount(() => request?.abort())
         </ul>
       </article>
       <p>{{ data.interpretation.confidence_meaning }} {{ data.interpretation.scope }}</p>
-      <button type="button" :disabled="busy" @click="read(true)">导出此版本风险记录</button>
+      <button type="button" :disabled="busy" @click="read(true)">导出本版风险记录（JSON）</button>
     </template>
   </section>
 </template>

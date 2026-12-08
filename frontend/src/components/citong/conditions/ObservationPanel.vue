@@ -15,7 +15,7 @@ defineEmits<{
   preview: [source: SourceRecord, index: number]
   restricted: [error: ApiFailure]
 }>()
-const roles = { overall: '全景', context: '环境与邻接', detail: '细部' }
+const roles = { overall: '全景', context: '周边环境', detail: '细部' }
 const origins = {
   generated_fixture: '合成测试影像',
   user_provided: '用户提供',
@@ -29,18 +29,18 @@ const fileKey = (file: { file_id: string; capture_id: string }) =>
   <article class="observation-panel">
     <header>
       <h4>
-        {{ source.observation?.code || '精确观察引用' }} · v{{
+        {{ source.observation?.code || '关联的观察记录' }} · v{{
           source.candidate.observation_version
         }}
       </h4>
       <p class="meta">
-        {{ source.candidate.origin_kind === 'human' ? '人工记录候选' : '模型候选' }} ·
-        {{ source.link.relation_state === 'active' ? '该关系版本为关联状态' : '该关系版本已解除' }}
+        {{ source.candidate.origin_kind === 'human' ? '人工标记的疑点' : '模型标记的疑点' }} ·
+        {{ source.link.relation_state === 'active' ? '此版本已关联' : '此版本已解除关联' }}
       </p>
     </header>
     <template v-if="source.observation">
       <p v-if="source.observation.source_kind === 'design_fixture'" class="fixture">
-        SIM 工程样例，不是现场结论。
+        此记录使用模拟资料，现场情况仍需核实。
       </p>
       <dl>
         <dt>观察时间</dt>
@@ -55,17 +55,17 @@ const fileKey = (file: { file_id: string; capture_id: string }) =>
         <dd>{{ source.observation.reason }}</dd>
         <dt>记录账号</dt>
         <dd class="identifier">{{ source.observation.author_account_id }}</dd>
-        <dt>影像缺项</dt>
+        <dt>缺少的照片</dt>
         <dd>
           {{
             source.observation.missing_roles.length
               ? source.observation.missing_roles.map((role) => roles[role]).join('、')
-              : '全景、环境与邻接、细部影像均已绑定；影像齐备不代表专业确认。'
+              : '全景、周边环境和细部照片均已关联。专家意见请查看下方复核记录。'
           }}
         </dd>
       </dl>
       <details>
-        <summary>精确来源与版本</summary>
+        <summary>记录来源与版本</summary>
         <p class="identifier">
           观察：{{ source.candidate.observation_id }} / v{{ source.candidate.observation_version }}
         </p>
@@ -74,7 +74,7 @@ const fileKey = (file: { file_id: string; capture_id: string }) =>
         </p>
         <p class="identifier">关联：{{ source.link.link_id }} / v{{ source.link.version }}</p>
         <p class="identifier">证据快照：{{ source.observation.snapshot_id || '尚未绑定' }}</p>
-        <p class="identifier">快照摘要：{{ source.observation.manifest_sha256 || '无' }}</p>
+        <p class="identifier">快照校验值：{{ source.observation.manifest_sha256 || '无' }}</p>
       </details>
       <ObservationOpinions
         :observation="source.observation"
@@ -91,7 +91,7 @@ const fileKey = (file: { file_id: string; capture_id: string }) =>
             ·
             {{
               file.capture_time_source === 'exif'
-                ? 'EXIF'
+                ? '照片自带信息（EXIF）'
                 : file.capture_time_source === 'manual'
                   ? '人工记录'
                   : '来源未知'
@@ -110,16 +110,16 @@ const fileKey = (file: { file_id: string; capture_id: string }) =>
           :disabled="disabled || previews[fileKey(file)]?.pending"
           @click="$emit('preview', source, index)"
         >
-          {{ previews[fileKey(file)]?.pending ? '正在核验原图…' : '查看受控原图' }}
+          {{ previews[fileKey(file)]?.pending ? '正在核验原图…' : '查看原图' }}
         </button>
         <p v-if="previews[fileKey(file)]?.error" role="alert">
           {{ failureFeedback(previews[fileKey(file)].error).message }}
         </p>
         <p class="meta identifier">文件 {{ file.file_id }}</p>
       </section>
-      <p v-if="!source.observation.files.length" class="meta">该精确观察版本没有已绑定影像。</p>
+      <p v-if="!source.observation.files.length" class="meta">此版本的观察尚未关联照片。</p>
     </template>
-    <p v-else>候选保留了观察引用，但没有可用的巡检执行绑定，当前无法读取观察正文与原图。</p>
+    <p v-else>疑点记录保留了观察编号。由于缺少对应的巡查任务，目前无法查看观察正文和原图。</p>
   </article>
 </template>
 

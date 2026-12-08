@@ -80,9 +80,9 @@ const projected = computed(() => {
 </script>
 
 <template>
-  <section class="archive-reference" aria-label="档案空间参照">
+  <section class="archive-reference" aria-label="档案参考地图">
     <button type="button" :aria-expanded="open" @click="toggle">
-      {{ open ? '收起空间参照' : '查看公开空间参照与拟核位置' }}
+      {{ open ? '收起参考地图' : '查看参考地图与待核实位置' }}
     </button>
     <template v-if="open">
       <p v-if="resource.state.pending" role="status">正在读取此版档案关联的空间资料…</p>
@@ -94,9 +94,9 @@ const projected = computed(() => {
       <template v-else>
         <p>{{ reference.note }}</p>
         <button v-if="candidates.length" type="button" @click="wholeArea = !wholeArea">
-          {{ wholeArea ? '聚焦拟核位置' : '查看街区全图' }}
+          {{ wholeArea ? '查看待核实位置' : '查看街区全图' }}
         </button>
-        <svg viewBox="0 0 400 248" role="img" aria-label="公开参照与拟核侧边位置图，北向上">
+        <svg viewBox="0 0 400 248" role="img" aria-label="参考地图与待核实位置（上方为北）">
           <text x="10" y="18">北 ↑</text>
           <path
             v-for="f in projected"
@@ -123,7 +123,7 @@ const projected = computed(() => {
         <ul>
           <li v-for="f in reference.features" :key="f.id">
             <strong
-              >{{ f.status === 'proposed_for_field_check' ? '拟核位置' : '公开空间参照' }} ·
+              >{{ f.status === 'proposed_for_field_check' ? '待核实位置' : '公开地图参考位置' }} ·
               {{ f.label }}</strong
             >
             <p>
@@ -132,7 +132,7 @@ const projected = computed(() => {
             </p>
           </li>
         </ul>
-        <p>本组资料未绑定实测观察点。楼层、现场坐标与定位误差均待核对。</p>
+        <p>图中位置来自公开资料。请到现场核对观察点的楼层、坐标和定位误差。</p>
       </template>
     </template>
   </section>

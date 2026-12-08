@@ -1,18 +1,18 @@
 {
   "httpMsg": {
-    "unauthorized": "未授权访问，请重新登录",
-    "forbidden": "禁止访问该资源",
-    "notFound": "请求的资源不存在",
-    "methodNotAllowed": "请求方法不允许",
+    "unauthorized": "登录已过期，请重新登录",
+    "forbidden": "你没有权限查看此内容",
+    "notFound": "找不到这条记录",
+    "methodNotAllowed": "当前页面无法完成此操作，请刷新后重试",
     "requestTimeout": "请求超时，请稍后重试",
-    "internalServerError": "服务器内部错误，请稍后重试",
-    "badGateway": "网关错误，请稍后重试",
+    "internalServerError": "服务暂时出错，请稍后重试",
+    "badGateway": "暂时连接不上服务，请稍后重试",
     "serviceUnavailable": "服务暂时不可用，请稍后重试",
-    "gatewayTimeout": "网关超时，请稍后重试",
+    "gatewayTimeout": "服务响应超时，请稍后重试",
     "requestCancelled": "请求已取消",
     "networkError": "网络连接异常，请检查网络连接",
     "requestFailed": "请求失败",
-    "requestConfigError": "请求配置错误"
+    "requestConfigError": "无法提交操作，请刷新页面后重试"
   },
   "topBar": {
     "search": {
@@ -36,7 +36,7 @@
     "tips": "提示",
     "cancel": "取消",
     "confirm": "确定",
-    "logOutTips": "您是否要退出登录?"
+    "logOutTips": "确定退出登录吗？"
   },
   "search": {
     "placeholder": "搜索页面",
@@ -61,23 +61,23 @@
       "title": "系统主题色"
     },
     "box": {
-      "title": "盒子样式",
+      "title": "卡片样式",
       "list": ["边框", "阴影"]
     },
     "container": {
-      "title": "容器宽度",
+      "title": "页面宽度",
       "list": ["铺满", "定宽"]
     },
     "basics": {
-      "title": "基础配置",
+      "title": "显示设置",
       "list": {
-        "multiTab": "开启多标签栏",
-        "accordion": "侧边栏开启手风琴模式",
+        "multiTab": "显示页面标签",
+        "accordion": "一次只展开一组侧边菜单",
         "collapseSidebar": "显示折叠侧边栏按钮",
         "fastEnter": "显示快速入口",
-        "reloadPage": "显示重载页面按钮",
-        "breadcrumb": "显示全局面包屑导航",
-        "language": "显示多语言选择",
+        "reloadPage": "显示刷新页面按钮",
+        "breadcrumb": "显示当前页面位置",
+        "language": "显示语言选择",
         "progressBar": "显示顶部进度条",
         "weakMode": "色弱模式",
         "watermark": "全局水印",
@@ -112,7 +112,7 @@
   "notice": {
     "title": "通知",
     "btnRead": "标为已读",
-    "bar": ["通知", "消息", "代办"],
+    "bar": ["通知", "消息", "待办"],
     "text": ["暂无"],
     "viewAll": "查看全部"
   },
@@ -135,10 +135,10 @@
     "slideRequired": "请先完成滑块验证",
     "rememberAccount": "记住账号",
     "guestHint": "没有项目账号？",
-    "guestEntry": "进入访客演示台",
+    "guestEntry": "体验 AI 辅助巡查",
     "roles": {
       "PROJECT_MANAGER": "项目经理",
-      "INSPECTOR": "巡检员",
+      "INSPECTOR": "巡查员",
       "EXPERT": "专家",
       "KNOWLEDGE_MANAGER": "知识管理员",
       "VIEWER": "查看者"
@@ -154,8 +154,8 @@
       "password": "请输入登录密码"
     },
     "btnText": "登录",
-    "showcaseBtnText": "进入 AI 多模态研判与科普演示台（无需登录）",
-    "supportHint": "如需开通账号或恢复项目访问权限，请联系项目负责人。平台遵循最小权限与可复核档案准则，不提供自助注册。",
+    "showcaseBtnText": "体验 AI 辅助巡查（无需登录）",
+    "supportHint": "如需开通账号或恢复访问，请联系项目负责人。",
     "success": {
       "title": "登录成功",
       "message": "欢迎进入工作空间"
@@ -209,9 +209,9 @@
   },
   "exceptionPage": {
     "gohome": "返回首页",
-    "403": "抱歉，您无权访问该页面",
-    "404": "抱歉，您访问的页面不存在",
-    "500": "抱歉，服务器出错了"
+    "403": "可返回工作台选择其他页面。如需访问，请联系项目负责人。",
+    "404": "请检查链接，或返回工作台。",
+    "500": "请稍后重试，或返回工作台继续其他工作。"
   },
   "menus": {
     "login": {

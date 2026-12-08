@@ -219,13 +219,14 @@ onBeforeUnmount(() => {
     <header class="page-heading">
       <div>
         <p class="eyebrow"><GitBranch :size="16" aria-hidden="true" /> 长期跟踪</p>
-        <h1>病害事项中心</h1>
-        <p>围绕同一构件查阅观察、证据与关系沿革。</p>
+        <h1>{{ route.meta.title }}</h1>
+        <p v-if="route.params.conditionId">查看问题的跟踪状态、关联的观察记录和历次变更。</p>
+        <p v-else>选择构件，查看问题记录、现场照片和历次变更。</p>
       </div>
-      <button v-if="data" type="button" :disabled="locked" @click="refresh">重新读取</button>
+      <button v-if="data" type="button" :disabled="locked" @click="refresh">刷新记录</button>
     </header>
     <div class="scope-notice">
-      事项的技术跟踪状态与专业判断分别记录；没有记录或影像差异不代表安全结论。
+      跟踪状态表示办理进度。判断构件是否安全，还需结合现场观察和专家意见。
     </div>
     <CapabilityState
       v-if="controller.state.status !== 'ready' && controller.state.status !== 'empty'"
@@ -271,16 +272,16 @@ onBeforeUnmount(() => {
           :disabled="components.state.pending"
           @click="loadComponents"
         >
-          继续载入构件
+          加载更多构件
         </button>
         <p v-if="componentFeedback" role="alert">
           {{ componentFeedback.message }}
           <button type="button" :disabled="components.state.pending" @click="loadComponents">
-            重试构件列表
+            重新加载构件
           </button>
         </p>
         <p v-else-if="components.state.status === 'loading'" role="status">正在读取构件…</p>
-        <p v-else-if="components.state.status === 'empty'">当前范围没有可列出的构件。</p>
+        <p v-else-if="components.state.status === 'empty'">当前项目暂无可查看的构件。</p>
       </section>
       <section v-if="data?.page" class="list-panel">
         <div class="section-title">
@@ -295,8 +296,8 @@ onBeforeUnmount(() => {
         </div>
         <div class="list-filters">
           <label
-            >技术状态<select v-model="stateFilter">
-              <option value="all">全部已载入状态</option>
+            >跟踪状态<select v-model="stateFilter">
+              <option value="all">全部状态</option>
               <option v-for="state in trackingStates" :key="state" :value="state">
                 {{ trackingLabels[state] }}
               </option>
@@ -304,7 +305,7 @@ onBeforeUnmount(() => {
           >
           <label
             ><span><Search :size="14" aria-hidden="true" /> 编号或标题</span
-            ><input v-model="search" type="search" maxlength="200" placeholder="筛选已载入事项"
+            ><input v-model="search" type="search" maxlength="200" placeholder="在已加载的问题中搜索"
           /></label>
         </div>
         <p class="meta">
@@ -315,7 +316,7 @@ onBeforeUnmount(() => {
         <CapabilityState
           v-if="!visible.length"
           state="empty"
-          message="当前筛选没有事项记录；这不代表构件没有病害。"
+          message="没有符合条件的问题记录。可更换构件或筛选条件，构件现状仍需现场核实。"
         />
         <ul v-else class="condition-list">
           <li v-for="item in visible" :key="item.id">
@@ -335,18 +336,18 @@ onBeforeUnmount(() => {
           :disabled="locked"
           @click="controller.more('list')"
         >
-          继续载入事项
+          加载更多问题
         </button>
       </section>
     </template>
     <template v-if="condition && data">
-      <nav class="back-links" aria-label="事项上下文">
+      <nav class="back-links" aria-label="相关档案与记录">
         <RouterLink
           :to="{
             name: 'component-conditions',
             params: { projectId: scope?.projectId, componentId: condition.component_id },
           }"
-          ><ArrowLeft :size="15" aria-hidden="true" /> 返回该构件事项</RouterLink
+          ><ArrowLeft :size="15" aria-hidden="true" /> 返回构件问题列表</RouterLink
         ><RouterLink
           :to="{
             name: 'asset-version',
@@ -372,28 +373,28 @@ onBeforeUnmount(() => {
           />
         </div>
         <p v-if="data.historical" class="scope-notice">
-          正在读取精确历史版本。其状态与本次事件来源保留原值，后续沿革在下方单独列出。<RouterLink
+          这里显示当时的状态和依据。后续变化见下方的关联变更记录。<RouterLink
             :to="destination(condition.condition_id)"
             >查看当前版本 v{{ data.current?.version }}</RouterLink
           >
         </p>
         <p v-if="condition.tracking_state === 'superseded'" class="scope-notice">
-          旧编号仍保留。请从合并/拆分沿革查看后继事项；已有后继不表示病害消除。
+          这条记录已合并或拆分。请在变更记录中查看接续跟踪的问题，旧编号仍可查阅。
         </p>
         <p class="meta">
-          本版记录于 {{ timeText(condition.created_at) }} · 专业意见按下方精确观察版本分别读取。
+          本版记录于 {{ timeText(condition.created_at) }} · 可在下方查看每次观察对应的专家意见。
         </p>
       </section>
       <section class="timeline-section">
         <div class="section-title">
-          <h2><History :size="20" aria-hidden="true" /> 关系沿革</h2>
+          <h2><History :size="20" aria-hidden="true" /> 关联变更记录</h2>
           <RouterLink
             v-if="workspace.state.capabilities?.navigation_keys.includes('followups')"
             :to="{
               name: 'condition-followups',
               params: { projectId: condition.project_id, conditionId: condition.condition_id },
             }"
-            >查看该事项的复查记录</RouterLink
+            >查看此问题的复查记录</RouterLink
           >
           <span class="meta">最新记录在前 · 已载入 {{ events.length }} 条</span>
         </div>
@@ -414,7 +415,7 @@ onBeforeUnmount(() => {
                 :aria-pressed="data.selectedEvent?.event.id === event.id"
                 @click="inspectEvent(event.id)"
               >
-                查看关系与当次来源
+                查看本次变更及依据
               </button>
             </div>
           </li>
@@ -425,7 +426,7 @@ onBeforeUnmount(() => {
           :disabled="locked"
           @click="controller.more('events')"
         >
-          继续载入沿革
+          加载更早的变更
         </button>
         <section v-if="data.selectedEvent" class="event-detail">
           <h3>{{ eventLabels[data.selectedEvent.event.event_kind] }} · 变更明细</h3>
@@ -435,7 +436,7 @@ onBeforeUnmount(() => {
               v-for="participant in data.selectedEvent.participants"
               :key="participant.condition_id + participant.participant_role"
             >
-              {{ participant.participant_role === 'source' ? '来源事项' : '后继事项' }}：<RouterLink
+              {{ participant.participant_role === 'source' ? '原问题记录' : '接续跟踪的问题' }}：<RouterLink
                 :to="destination(participant.condition_id, participant.after_version)"
                 >{{ participant.condition_id }} / v{{ participant.after_version }}</RouterLink
               ><span v-if="participant.before_version"
@@ -455,7 +456,7 @@ onBeforeUnmount(() => {
             {{ change.scope_basis }} · 关系 v{{ change.version }}
           </p>
           <details v-if="data.selectedEvent.authority">
-            <summary>关系决定消费记录</summary>
+            <summary>本次变更采用的专家决定</summary>
             <p>{{ data.selectedEvent.authority.authority_reason }}</p>
             <p class="meta">
               范围：{{ data.selectedEvent.authority.professional_scope }} · 来源：{{
@@ -469,7 +470,7 @@ onBeforeUnmount(() => {
               · 专家账号 {{ data.selectedEvent.authority.expert_account_id }}
             </p>
             <p class="meta">
-              这是该次关系操作的历史消费记录，不能替代新操作的当前授权，也不表示已有观察诊断意见。
+              这项决定用于当时的关联变更。新的变更需另行授权；对现场观察的专业意见请在观察记录中查看。
             </p>
           </details>
         </section>
@@ -489,15 +490,15 @@ onBeforeUnmount(() => {
         <p class="meta">
           {{
             data.selectedEvent
-              ? '以下是该次事件的关系变化来源，不是该历史时刻全部有效关系的快照。'
-              : '以下读取当前关联及其绑定的精确观察版本。'
+              ? '这里只列出本次变更涉及的观察。其他当时有效的关联未列入。'
+              : '以下是当前关联的观察及其对应版本。'
           }}
-          原图按当前权限申请，预览过期后需重新读取。
+          原图按当前权限申请，预览过期后需刷新记录。
         </p>
         <CapabilityState
           v-if="!data.sources.length"
           state="empty"
-          message="所选范围没有可展示的观察关联。可选择其他沿革事件查看历史来源。"
+          message="这里还没有关联的观察。可选择其他变更记录查看当时的依据。"
         />
         <div class="source-grid">
           <ObservationPanel
@@ -516,7 +517,7 @@ onBeforeUnmount(() => {
       <section class="compare-section">
         <h2>跨日期证据对照</h2>
         <p class="meta">
-          从已载入的当前关联或沿革来源中选择两个精确观察版本。影像差异仅供人工对照，不自动推算增长率。
+          请选择两份已加载的观察记录进行对照。照片受角度和光照影响，请结合现场情况判断变化。
         </p>
         <div class="comparison-controls">
           <label v-for="(_, index) in [0, 1]" :key="index"

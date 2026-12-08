@@ -170,7 +170,7 @@ async function save() {
   })
   if (ok) {
     await load()
-    notice.value = '已保存。'
+    notice.value = '项目变更已保存。'
   }
 }
 const changed = computed(() =>
@@ -186,9 +186,13 @@ const changed = computed(() =>
 </script>
 <template>
   <main v-if="project" class="ct-ui">
-    <h1>{{ pane === 'members' ? '项目成员' : pane === 'models' ? '模型版本' : '项目配置' }}</h1>
-    <button type="button" :disabled="busy" @click="load">重新读取</button>
+    <h1>{{ route.meta.title }}</h1>
+    <p v-if="pane === 'members'">选择成员，查看项目角色、访问状态和变更记录。</p>
+    <p v-else-if="pane === 'models'">查看模型的适用范围和测试结果，为后续任务选择分析方式。</p>
+    <p v-else>选择核对现场资料时使用的模板，并查看历次设置。</p>
+    <button type="button" :disabled="busy" @click="load">刷新当前页面</button>
     <p role="status">{{ busy ? '正在处理…' : notice }}</p>
+    <p v-if="pane === 'members' && !busy && !notice && !members.length">暂无可查看的项目成员。</p>
     <template v-if="pane === 'members'"
       ><ul>
         <li v-for="m in members" :key="m.member_id">
@@ -205,7 +209,7 @@ const changed = computed(() =>
           {{ statuses[selected.status] }}。
         </p>
         <fieldset v-if="selected.editable">
-          <legend>变更后</legend>
+          <legend>调整角色与状态</legend>
           <label v-for="r in availableRoles" :key="r"
             ><input type="checkbox" v-model="roles" :value="r" />{{ roleNames[r] }}</label
           ><label
@@ -213,7 +217,7 @@ const changed = computed(() =>
               <option v-for="(label, k) in statuses" :key="k" :value="k">{{ label }}</option>
             </select></label
           >
-          <p>保存后，下次项目请求按新角色校验。专家签认另行核对资质和任命。</p>
+          <p>保存后，新角色在成员下次操作时生效。专家签认还需核对资质和任命。</p>
         </fieldset>
         <ul>
           <li v-for="v in history" :key="v.version">
@@ -227,7 +231,7 @@ const changed = computed(() =>
               "
               @click="restoreMember(v)"
             >
-              回填此版本
+              使用此版成员设置
             </button>
           </li>
         </ul>
@@ -238,10 +242,10 @@ const changed = computed(() =>
       <p>
         当前 {{ templates[config.selected] }} · v{{
           config.version
-        }}。选项对本项目后续请求生效，既有记录保留原模板。
+        }}。新模板用于之后的资料核对。已有记录保留当时的模板。
       </p>
       <label
-        >新值<select v-model="template">
+        >选用模板<select v-model="template">
           <option v-for="(label, k) in templates" :key="k" :value="k">{{ label }}</option>
         </select></label
       >
@@ -250,13 +254,13 @@ const changed = computed(() =>
         <li v-for="h in config.history" :key="h.version">
           v{{ h.version }} · {{ templates[h.previous] }} → {{ templates[h.selected] }} ·
           {{ h.reason }} · {{ h.created_at }} · {{ h.actor_id }}
-          <button @click="template = h.previous">回填旧值</button>
+          <button @click="template = h.previous">使用上次设置</button>
         </li>
       </ol>
       <RouterLink
         v-if="ws.capabilities?.navigation_keys.includes('sop')"
         :to="{ name: 'project-sop', params: { projectId: project } }"
-        >查看和管理 SOP 规则版本</RouterLink
+        >查看工作规范</RouterLink
       >
     </section>
     <section v-if="pane === 'models' && registry">
@@ -264,12 +268,12 @@ const changed = computed(() =>
         <h2>{{ models[card.version] }}</h2>
         <p>{{ card.scope }}</p>
         <p>
-          留出集准确率 {{ (card.accuracy * 100).toFixed(1) }}%，正类召回
-          {{ (card.recall * 100).toFixed(1) }}%，精确率 {{ (card.precision * 100).toFixed(1) }}%。
+          独立测试样本判断正确的比例 {{ (card.accuracy * 100).toFixed(1) }}%，实际有问题的样本中被找出的比例（召回率）
+          {{ (card.recall * 100).toFixed(1) }}%，模型标为有问题的样本中判断正确的比例（精确率） {{ (card.precision * 100).toFixed(1) }}%。
         </p>
         <p>
           得分低于 {{ card.thresholds[0]?.toFixed(3) }} 为未检出，达到
-          {{ card.thresholds[1]?.toFixed(3) }} 为候选，中间为灰区。得分用于图像级复核。
+          {{ card.thresholds[1]?.toFixed(3) }} 标记为疑点，两者之间需复测。该分数针对整张照片。
         </p>
         <details>
           <summary>数据、评估与权重摘要</summary>
@@ -284,7 +288,7 @@ const changed = computed(() =>
         }}。新选择只用于后续提交任务。
       </p>
       <label
-        >新值<select v-model="model">
+        >选用模型或人工复核<select v-model="model">
           <option
             v-for="(label, k) in models"
             :key="k"
@@ -298,13 +302,13 @@ const changed = computed(() =>
       <ol>
         <li v-for="h in registry.history" :key="h.version">
           v{{ h.version }} · {{ models[h.prior] }} → {{ models[h.selected] }} · {{ h.reason }} ·
-          {{ h.created_at }} {{ h.actor }} <button @click="model = h.prior">回填旧值</button>
+          {{ h.created_at }} {{ h.actor }} <button @click="model = h.prior">使用上次设置</button>
         </li>
       </ol>
     </section>
     <form v-if="changed" @submit.prevent="save">
       <label>变更理由<textarea v-model="reason" required maxlength="2000" /></label
-      ><button :disabled="busy || !reason.trim()">保存新版本</button>
+      ><button :disabled="busy || !reason.trim()">保存本次变更</button>
     </form>
   </main>
 </template>

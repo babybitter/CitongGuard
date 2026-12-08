@@ -185,7 +185,7 @@ async function load(more = false) {
       timer = setTimeout(
         () => {
           release()
-          message.value = '影像访问已到期，请重新读取。'
+          message.value = '图片预览已过期，请重新加载。'
         },
         Math.max(0, preview.expiresAt - Date.now()),
       )
@@ -363,7 +363,7 @@ async function recall() {
         <button :disabled="busy" @click="confirmLeave() && reset()">关闭</button>
       </header>
       <p>
-        原图 {{ image.raw_width }} × {{ image.raw_height }} 像素，EXIF 方向
+        原图 {{ image.raw_width }} × {{ image.raw_height }} 像素，照片自带的方向信息
         {{ image.orientation }}。标注以校正方向后的图像为准。
       </p>
       <label
@@ -381,7 +381,7 @@ async function recall() {
       <button v-if="cursor" :disabled="busy" @click="load(true)">加载更多标注</button>
       <template v-if="selected"
         ><label>历史版本<input v-model="version" inputmode="numeric" /></label
-        ><button :disabled="busy" @click="recall">读取指定版本</button>
+        ><button :disabled="busy" @click="recall">查看所选版本</button>
         <p>
           {{ selected.origin_kind === 'model' ? '模型原始标注' : '人工标注' }} · v{{
             selected.version
@@ -416,7 +416,7 @@ async function recall() {
           <p>工作图线段 {{ lengthDisplay.format(measurement.state.data.px) }} px</p>
           <template v-if="measurement.state.data.physical">
             <p>
-              估算长度 {{ lengthDisplay.format(measurement.state.data.physical.length) }} mm，误差界
+              估算长度 {{ lengthDisplay.format(measurement.state.data.physical.length) }} mm，误差范围
               ±{{ lengthDisplay.format(measurement.state.data.physical.error) }} mm
             </p>
             <p>
@@ -429,7 +429,7 @@ async function recall() {
               <code>{{ measurement.state.data.physical.calibrationHash }}</code>
             </details>
           </template>
-          <p v-else>仅像素量：{{ measurement.state.data.reasons.join('；') }}。</p>
+          <p v-else>仅可按像素测量：{{ measurement.state.data.reasons.join('；') }}。</p>
           <button
             v-if="writable && csrf && !recorded"
             type="button"
@@ -533,13 +533,13 @@ async function recall() {
             @click="editPoints('append')"
           >
             添加坐标点</button
-          ><button :disabled="!points.length" @click="editPoints('remove')">撤回末点</button>
+          ><button :disabled="!points.length" @click="editPoints('remove')">撤销上一个点</button>
         </div>
         <label>标注名称<input v-model="label" maxlength="200" @input="hasInput = true" /></label
         ><label>修改理由<input v-model="reason" maxlength="2000" @input="hasInput = true" /></label>
         <button @click="save">保存为新版本</button>
       </fieldset>
-      <button v-if="pending" :disabled="busy || !url" @click="save">使用原请求重试保存</button>
+      <button v-if="pending" :disabled="busy || !url" @click="save">重试保存本次标注</button>
     </template>
   </section>
 </template>

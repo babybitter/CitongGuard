@@ -1,12 +1,12 @@
 export const roleNames = {
-  inspector: '巡检员',
+  inspector: '巡查员',
   expert: '文保专家',
   manager: '项目经理',
   system: '自动检查',
 }
 export const stepNames = {
   work: '人工操作',
-  check: '自动条件',
+  check: '自动检查条件',
   expert_review: '专家签认',
   end: '结束',
 }
@@ -17,7 +17,7 @@ export const outcomes = {
   escalated: '升级处理',
 }
 export const facts = {
-  access: '点位可达性',
+  access: '能否到达观察点',
   evidence: '证据',
   decision: '专家决定',
   trend: '趋势',
@@ -37,11 +37,11 @@ export const values: Record<string, string> = {
   received: '已收到',
 }
 export const evidenceNames: Record<string, string> = {
-  task: '巡检任务',
+  task: '巡查任务',
   observation: '观察记录',
   image_snapshot: '影像快照',
   limitation: '观察限制',
-  supplement_request: '补证要求',
+  supplement_request: '需补充的证据',
   review_decision: '专家决定',
   followup_feedback: '复查反馈',
   escalation: '升级记录',

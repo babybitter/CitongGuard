@@ -19,7 +19,7 @@ watch(
   { immediate: true, flush: 'sync' },
 )
 onBeforeUnmount(() => previews.clear())
-const roles: Record<string, string> = { overall: '全景', detail: '细部', context: '环境' }
+const roles: Record<string, string> = { overall: '全景', detail: '细部', context: '周边环境' }
 const sources: Record<string, string> = {
   generated_fixture: '生成测试图',
   user_provided: '用户提供',
@@ -62,7 +62,7 @@ function preview() {
       </p>
       <p>
         影像来源：{{ sources[file.source_kind] ?? '来源待核' }}。标尺：{{
-          { present: '画面中有标尺，标定未知', absent: '无标尺', unknown: '未知' }[file.scale]
+          { present: '画面有标尺，尚未确认标定情况', absent: '无标尺', unknown: '未知' }[file.scale]
         }}。
       </p>
       <button
@@ -70,7 +70,7 @@ function preview() {
         :disabled="!csrf || previews.state[file.file_id]?.pending"
         @click="preview"
       >
-        读取受控原图
+        查看原图
       </button>
       <p v-if="previews.state[file.file_id]?.error" role="alert">
         {{ failureFeedback(previews.state[file.file_id]?.error).message }}
@@ -82,9 +82,9 @@ function preview() {
       />
     </template>
     <details v-if="value.annotations.length">
-      <summary>快照内标注（{{ value.annotations.length }}）</summary>
+      <summary>此版本的图片标注（{{ value.annotations.length }}）</summary>
       <p v-for="a in value.annotations" :key="a.annotation_id + ':' + a.version">
-        标注 {{ a.annotation_id }} · v{{ a.version }} · 坐标空间 {{ a.coordinate_space_id }}
+        标注 {{ a.annotation_id }} · v{{ a.version }} · 坐标系 {{ a.coordinate_space_id }}
       </p>
     </details>
     <p v-else>此快照没有绑定标注。</p>
