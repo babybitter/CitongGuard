@@ -1,0 +1,39 @@
+{
+  "name": "citongguard-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "刺桐智护跨平台桌面客户端",
+  "homepage": "https://github.com/babybitter/CitongGuard",
+  "desktopName": "cn.citongguard.desktop",
+  "author": "babybitter <2829245700@qq.com>",
+  "license": "UNLICENSED",
+  "main": "main.mjs",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "prepare:web": "node scripts/ensure-web-build.mjs",
+    "prepare:backend": "node scripts/write-default-backend.mjs",
+    "prepare:desktop": "npm run prepare:web && npm run prepare:backend",
+    "start": "electron .",
+    "start:smoke": "electron . --smoke-test",
+    "prepack": "npm run prepare:desktop",
+    "pack": "electron-builder --dir --publish never",
+    "predist": "npm run prepare:desktop",
+    "dist": "electron-builder --publish never",
+    "predist:win": "npm run prepare:desktop",
+    "dist:win": "electron-builder --win nsis --x64 --publish never",
+    "predist:mac:x64": "npm run prepare:desktop",
+    "dist:mac:x64": "electron-builder --mac dmg --x64 --publish never",
+    "predist:mac:arm64": "npm run prepare:desktop",
+    "dist:mac:arm64": "electron-builder --mac dmg --arm64 --publish never",
+    "predist:linux": "npm run prepare:desktop",
+    "dist:linux": "electron-builder --linux AppImage deb rpm --x64 --publish never",
+    "checksums": "node scripts/create-checksums.mjs"
+  },
+  "devDependencies": {
+    "electron": "43.4.0",
+    "electron-builder": "26.15.3"
+  }
+}

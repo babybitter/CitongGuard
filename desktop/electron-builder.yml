@@ -1,0 +1,64 @@
+appId: cn.citongguard.desktop
+productName: 刺桐智护
+copyright: Copyright © 2026 CitongGuard
+
+directories:
+  output: dist
+  buildResources: assets/icons
+
+files:
+  - main.mjs
+  - local-server.mjs
+  - package.json
+  - setup/**/*
+  - generated/**/*
+  - '!**/*.node'
+  - from: ../frontend/dist
+    to: web/dist
+
+asar: true
+artifactName: CitongGuard-${version}-${os}-${arch}.${ext}
+
+win:
+  icon: assets/icons/icon.png
+  target:
+    - target: nsis
+      arch:
+        - x64
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: 刺桐智护
+  uninstallDisplayName: 刺桐智护
+
+mac:
+  icon: assets/icons/icon.png
+  category: public.app-category.education
+  target:
+    - target: dmg
+      arch:
+        - x64
+        - arm64
+  artifactName: CitongGuard-${version}-mac-${arch}.${ext}
+
+linux:
+  icon: assets/icons/icon.png
+  category: Education
+  executableName: citongguard
+  syncDesktopName: true
+  maintainer: babybitter <2829245700@qq.com>
+  synopsis: 刺桐智护桌面客户端
+  description: 面向泉州砖石古建与闽南传统民居的预防性保护多模态工作平台桌面客户端
+  target:
+    - target: AppImage
+      arch:
+        - x64
+    - target: deb
+      arch:
+        - x64
+    - target: rpm
+      arch:
+        - x64

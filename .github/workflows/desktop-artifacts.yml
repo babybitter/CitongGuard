@@ -1,0 +1,146 @@
+name: desktop-artifacts
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/desktop-artifacts.yml
+      - desktop/**
+      - frontend/**
+      - packages/contracts/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-artifacts-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  NODE_VERSION: "22"
+  PNPM_VERSION: "11.13.0"
+
+jobs:
+  build-frontend:
+    name: build-frontend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install and check shared contracts
+        run: |
+          pnpm --dir packages/contracts install --frozen-lockfile
+          pnpm --dir packages/contracts check
+
+      - name: Install frontend dependencies
+        run: pnpm --dir frontend install --frozen-lockfile
+
+      - name: Build frontend
+        run: pnpm --dir frontend build
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: citongguard-web-dist
+          path: frontend/dist
+          retention-days: 1
+          include-hidden-files: false
+
+  package-desktop:
+    name: package-${{ matrix.label }}
+    needs: build-frontend
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: windows-x64
+            runner: windows-2025
+            command: npm run dist:win
+            artifact: citongguard-windows-x64
+            extensions: .exe
+          - label: macos-x64
+            runner: macos-15-intel
+            command: npm run dist:mac:x64
+            artifact: citongguard-macos-x64
+            extensions: .dmg
+          - label: macos-arm64
+            runner: macos-15
+            command: npm run dist:mac:arm64
+            artifact: citongguard-macos-arm64
+            extensions: .dmg
+          - label: linux-x64
+            runner: ubuntu-22.04
+            command: npm run dist:linux
+            artifact: citongguard-linux-x64
+            extensions: .AppImage .deb .rpm
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Install desktop dependencies
+        run: npm ci
+        working-directory: desktop
+
+      - name: Check desktop version consistency
+        run: node --input-type=commonjs -e "const pkg=require('./package.json');const lock=require('./package-lock.json');if(pkg.version!==lock.version){console.error('package.json and package-lock.json versions differ');process.exit(1)}console.log('desktop version '+pkg.version)"
+        working-directory: desktop
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: citongguard-web-dist
+          path: frontend/dist
+
+      - name: Package desktop client
+        run: ${{ matrix.command }}
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+          # Optional repository variable; when set the client opens the login page directly.
+          CITONG_DESKTOP_DEFAULT_BACKEND: ${{ vars.CITONG_DESKTOP_DEFAULT_BACKEND }}
+
+      - name: Smoke test packaged Windows client
+        if: matrix.label == 'windows-x64'
+        run: ./dist/win-unpacked/*.exe --smoke-test
+        working-directory: desktop
+
+      - name: Create checksums
+        run: npm run checksums -- ${{ matrix.extensions }}
+        working-directory: desktop
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            desktop/dist/*.exe
+            desktop/dist/*.dmg
+            desktop/dist/*.AppImage
+            desktop/dist/*.deb
+            desktop/dist/*.rpm
+            desktop/dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+          include-hidden-files: false

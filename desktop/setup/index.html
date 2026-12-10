@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>刺桐智护 · 服务器设置</title>
+    <style>
+      :root {
+        color-scheme: light;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 32px;
+        background: #f5f6f8;
+        color: #1f2329;
+        font-family: 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', system-ui, sans-serif;
+      }
+      main {
+        width: min(520px, 100%);
+        padding: 32px;
+        border-radius: 12px;
+        background: #ffffff;
+        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 20px;
+      }
+      p {
+        margin: 0 0 24px;
+        color: #646a73;
+        font-size: 14px;
+        line-height: 1.6;
+      }
+      label {
+        display: block;
+        margin-bottom: 8px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      input {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #d0d3d6;
+        border-radius: 8px;
+        font-size: 14px;
+        outline: none;
+      }
+      input:focus {
+        border-color: #2f6bff;
+        box-shadow: 0 0 0 3px rgba(47, 107, 255, 0.15);
+      }
+      button {
+        width: 100%;
+        margin-top: 20px;
+        padding: 11px 16px;
+        border: none;
+        border-radius: 8px;
+        background: #2f6bff;
+        color: #ffffff;
+        font-size: 15px;
+        cursor: pointer;
+      }
+      button:disabled {
+        background: #a9bdf5;
+        cursor: not-allowed;
+      }
+      #status {
+        margin-top: 16px;
+        min-height: 20px;
+        font-size: 13px;
+      }
+      #status.error {
+        color: #d83931;
+      }
+      #status.ok {
+        color: #1f7a4d;
+      }
+      small {
+        display: block;
+        margin-top: 20px;
+        color: #8f959e;
+        font-size: 12px;
+        line-height: 1.6;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>连接刺桐智护服务器</h1>
+      <p>请填写已部署的站点根地址，客户端会从该地址同源访问业务接口。</p>
+      <form id="form">
+        <label for="origin">服务器地址</label>
+        <input
+          id="origin"
+          name="origin"
+          type="url"
+          inputmode="url"
+          autocomplete="off"
+          placeholder="https://heritage.example.org"
+          required
+        />
+        <button id="submit" type="submit">保存并连接</button>
+      </form>
+      <div id="status" role="status"></div>
+      <small>
+        正式部署请使用 https 地址；本机开发后端可填写 http://127.0.0.1:8123 形式的本机地址。<br />
+        地址不能包含账号密码、路径、参数或片段。
+      </small>
+    </main>
+    <script>
+      const form = document.getElementById('form')
+      const input = document.getElementById('origin')
+      const submit = document.getElementById('submit')
+      const status = document.getElementById('status')
+
+      function show(message, kind) {
+        status.textContent = message
+        status.className = kind ?? ''
+      }
+
+      async function loadCurrent() {
+        try {
+          const response = await fetch('/__desktop/config')
+          const config = await response.json()
+          if (config.origin) {
+            input.value = config.origin
+          }
+          document.title = `刺桐智护 · 服务器设置 v${config.appVersion ?? ''}`.trim()
+        } catch {
+          show('无法读取本地配置', 'error')
+        }
+      }
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault()
+        submit.disabled = true
+        show('正在保存…')
+        try {
+          const response = await fetch('/__desktop/config', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ origin: input.value })
+          })
+          const payload = await response.json()
+          if (!response.ok) {
+            show(payload.error ?? '保存失败', 'error')
+            submit.disabled = false
+            return
+          }
+          show('已保存，正在进入应用…', 'ok')
+          location.href = '/'
+        } catch {
+          show('保存失败，请重试', 'error')
+          submit.disabled = false
+        }
+      })
+
+      loadCurrent()
+    </script>
+  </body>
+</html>

@@ -50,6 +50,9 @@ Thumbs.db
 /test-data/
 /scripts/
 /.github/
+!/.github/
+/.github/*
+!/.github/workflows/
 /tmp/
 /docs/reconstruction-plan/
 /docs/deliverables/
